@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bridges of Thought: Indian Philosophy Meets the Modern World</title>
+<meta name="description" content="An interactive map linking the Bhagavad Gita and the Indian darshanas to modern philosophy, with simple insights for kids and adults, and a respectful look at how world religions differ.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-both">
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">An interactive guide</p>
+    <h1>Bridges of Thought</h1>
+    <p class="sub">The Bhagavad Gita and India's schools of philosophy, linked to modern ideas, with stories and analogies for curious kids and grown-ups.</p>
+    <div class="mode" role="group" aria-label="Reading level">
+      <span>Read as:</span>
+      <button data-mode="kid">🧒 Kids</button>
+      <button data-mode="adult">🧑 Adults</button>
+      <button data-mode="both" class="on">👪 Both</button>
+    </div>
+  </div>
+</header>
+
+<nav class="topnav">
+  <div class="wrap">
+    <a href="#map">Map</a>
+    <a href="#gita">Gita ideas</a>
+    <a href="#schools">Schools</a>
+    <a href="#compare">Compare</a>
+    <a href="#religions">World religions</a>
+    <a href="#quiz">Quiz</a>
+    <a href="#about">About</a>
+  </div>
+</nav>
+
+<main>
+  <section id="map" class="wrap">
+    <h2>The bridge map</h2>
+    <p class="lead adult">Each line connects an Indian idea (left) to a modern or Western one that rhymes with it (right). Tap any idea to light up its bridges and read how they compare.</p>
+    <p class="lead kid">Tap a bubble! The lines show which ideas from India are like ideas from other places and times.</p>
+    <div class="map-legend">
+      <span><i class="dot gita"></i>Gita idea</span>
+      <span><i class="dot school"></i>Indian school</span>
+      <span><i class="dot modern"></i>Modern / Western idea</span>
+    </div>
+    <div class="map-layout">
+      <div class="map-scroll"><svg id="bridgeMap" role="img" aria-label="Map of links between Indian and modern philosophies"></svg></div>
+      <aside id="mapDetail" class="map-detail" aria-live="polite">
+        <p class="muted">Select an idea on the map to see its bridges.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="gita" class="wrap">
+    <h2>Big ideas of the Bhagavad Gita</h2>
+    <p class="lead adult">The Gita is a 700-verse conversation on a battlefield. Arjuna, a warrior, freezes in despair; Krishna, his charioteer, answers with a philosophy of action, self-knowledge and devotion. Verse numbers are given so you can look them up.</p>
+    <p class="lead kid">The Gita is a story where a brave archer named Arjuna feels too sad and scared to do his job. His friend and guide, Krishna, helps him understand life. Here are some of Krishna's big ideas.</p>
+    <div id="gitaCards" class="cards"></div>
+  </section>
+
+  <section id="schools" class="wrap">
+    <h2>The schools (darshanas)</h2>
+    <p class="lead adult">"Darshana" means "a way of seeing". Six classical schools accept the authority of the Vedas (astika); others, like Buddhism, Jainism and Charvaka, do not (nastika). They argued with each other for centuries, which is part of what makes them so rich.</p>
+    <p class="lead kid">"Darshana" means "a way of seeing." Long ago in India, different teams of thinkers each had their own way of seeing the world, and they loved to debate!</p>
+    <div id="schoolCards" class="cards"></div>
+  </section>
+
+  <section id="compare" class="wrap">
+    <h2>Side by side</h2>
+    <p class="lead">Five big questions, five traditions. These are short summaries; each tradition has many voices inside it.</p>
+    <div class="table-scroll"><table id="compareTable"></table></div>
+  </section>
+
+  <section id="religions" class="wrap">
+    <h2>Where world religions meet and part ways</h2>
+    <p class="lead adult">Every great tradition answers the same human questions in its own way. Below is what each shares with Indian philosophy, and where it takes a different road. The aim is understanding, not ranking: "different" never means "lesser".</p>
+    <p class="lead kid">People all over the world have asked "Who am I?" and "What happens when we die?" Different religions give different answers. Learning about them helps us be good friends to everyone.</p>
+    <div class="roads">
+      <div class="road"><b>Time</b><span>India: great repeating cycles 🔄</span><span>Abrahamic faiths and Zoroastrianism: a line with a beginning and an end ➡️</span></div>
+      <div class="road"><b>Self</b><span>Vedanta: an eternal Atman</span><span>Buddhism: no fixed self</span><span>Abrahamic faiths: a created soul</span></div>
+      <div class="road"><b>After death</b><span>India: rebirth until freedom</span><span>Abrahamic faiths: one life, then judgement</span></div>
+    </div>
+    <div id="relCards" class="cards rel"></div>
+  </section>
+
+  <section id="quiz" class="wrap">
+    <h2>Quick quiz</h2>
+    <p class="lead">Good for kids, fun for adults. Pick an answer to see if you're right.</p>
+    <div id="quizBox" class="quiz"></div>
+  </section>
+
+  <section id="about" class="wrap about">
+    <h2>About this guide</h2>
+    <p><b>Analogies are bridges, not equals signs.</b> When we say two ideas "rhyme", we don't mean they're the same. Each lives in its own world of texts, practices and arguments. Use the links as a starting point, then read the sources.</p>
+    <p><b>Dates</b> for ancient texts are often debated by scholars; the ones here are common estimates.</p>
+    <p><b>Fairness:</b> each religion is described the way its own followers would recognise, in simple terms. Every tradition, including Hinduism, contains many schools that disagree with each other.</p>
+    <p><b>Good next reads:</b> the Bhagavad Gita (translations by Eknath Easwaran or Swami Sarvapriyananda's talks for beginners); <i>Indian Philosophy</i> by S. Radhakrishnan; <i>The Enchiridion</i> by Epictetus; <i>The Upanishads</i> translated by Eknath Easwaran.</p>
+    <p class="muted">Inspired by the idea of a philosophy map. Content written fresh for this site. Made with Claude. Corrections are welcome: open an issue on the GitHub repo.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">Bridges of Thought · a free, static site · no tracking</div></footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
