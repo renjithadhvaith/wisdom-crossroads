@@ -3,6 +3,7 @@
 An interactive, static website that connects the Bhagavad Gita and the Indian darshanas (Nyaya, Vaisheshika, Samkhya, Yoga, Mimamsa, Vedanta, plus Buddhism, Jainism and Charvaka) to modern and Western philosophy, with:
 
 - a clickable **bridge map** of links between ideas,
+- a zoomable **timeline** of Indian philosophies (about 3,500 years), with an everyday insight for each tradition and who follows it today (`timeline.js`),
 - simple **kids** and fuller **adult** explanations (toggle at the top),
 - analogies, a side-by-side comparison table and a short quiz,
 - a respectful look at where **world religions** share ground with Indian philosophy and where they part ways.

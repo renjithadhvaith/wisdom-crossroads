@@ -27,6 +27,7 @@
 <nav class="topnav">
   <div class="wrap">
     <a href="#map">Map</a>
+    <a href="#timeline">Timeline</a>
     <a href="#gita">Gita ideas</a>
     <a href="#schools">Schools</a>
     <a href="#compare">Compare</a>
@@ -52,6 +53,19 @@
         <p class="muted">Select an idea on the map to see its bridges.</p>
       </aside>
     </div>
+  </section>
+
+  <section id="timeline" class="wrap">
+    <h2>Timeline of Indian philosophies</h2>
+    <p class="lead adult">Some 3,500 years of thought, with each tradition shown as a thread. Tap a thread or a thinker to see an everyday insight for today and who follows that path now. Scroll sideways, and use + and − to zoom. Ancient dates are scholars' estimates.</p>
+    <p class="lead kid">Each coloured line is a family of ideas, and each dot is a famous thinker. Tap one to find out how their idea can help you today!</p>
+    <div class="tl-tools">
+      <button id="tlOut" aria-label="Zoom out">−</button>
+      <button id="tlIn" aria-label="Zoom in">+</button>
+      <span class="muted">Scroll sideways · tap a thread or a dot</span>
+    </div>
+    <div class="tl-scroll" id="tlScroll"><svg id="tlSvg" role="img" aria-label="Timeline of Indian philosophical traditions"></svg></div>
+    <div id="tlDetail" class="tl-detail" aria-live="polite"></div>
   </section>
 
   <section id="gita" class="wrap">
@@ -105,6 +119,7 @@
 <footer><div class="wrap">Bridges of Thought · a free, static site · no tracking</div></footer>
 
 <script src="data.js"></script>
+<script src="timeline.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

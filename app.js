@@ -156,3 +156,86 @@
   box.dataset.done = "0";
   renderQ();
 })();
+
+// ---------- Timeline ----------
+(function () {
+  const svg = document.getElementById("tlSvg");
+  if (!svg || typeof TIMELINE === "undefined") return;
+  const NS = "http://www.w3.org/2000/svg";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = y => y < 0 ? `c. ${-y} BCE` : y < 1000 ? `c. ${y} CE` : (y < 1700 ? "c. " : "") + y;
+  const MIN = -1600, MAX = 2060, laneH = 68, top = 50, pad = 20;
+  let scale = 0.42, selLane = null, selPerson = null;
+  const zoomSteps = [0.3, 0.42, 0.55, 0.75, 1, 1.4, 2];
+
+  function el(tag, attrs, parent, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    parent.appendChild(e); return e;
+  }
+
+  function draw() {
+    const x = y => pad + (y - MIN) * scale;
+    const W = x(MAX) + pad, H = top + TIMELINE.length * laneH + 10;
+    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = "";
+    // eras
+    TIMELINE_ERAS.forEach((e, i) => {
+      el("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill: i % 2 ? "rgba(127,127,127,.06)" : "transparent" }, svg);
+      el("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, svg, e.name);
+    });
+    // axis
+    const step = scale < 0.5 ? 500 : scale < 1 ? 250 : 100;
+    for (let y = Math.ceil(MIN / step) * step; y <= 2000; y += step) {
+      el("line", { x1: x(y), x2: x(y), y1: 24, y2: H, class: "grid" }, svg);
+      el("text", { x: x(y) + 3, y: 38, class: "axis" }, svg, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
+    }
+    // lanes
+    TIMELINE.forEach((L, i) => {
+      const y0 = top + i * laneH, cy = y0 + 36;
+      const dim = selLane && selLane !== L.id;
+      const g = el("g", { class: "lane" + (dim ? " dim" : "") }, svg);
+      const end = L.ongoing ? 2026 : L.to;
+      el("rect", { x: x(L.from), y: cy - 4, width: x(end) - x(L.from), height: 8, rx: 4, fill: L.color, opacity: L.ongoing ? 0.9 : 0.5 }, g);
+      if (!L.ongoing) el("text", { x: x(end) + 6, y: cy + 4, class: "plabel" }, g, "faded");
+      el("text", { x: x(L.from), y: y0 + 12, class: "lane-name", fill: L.color }, g, L.name);
+      g.addEventListener("click", () => select(L.id, null));
+      // people with alternating labels to avoid overlap
+      let lastEnd = -1e9, flip = false;
+      [...L.people].sort((a, b) => a.y - b.y).forEach(p => {
+        const px = x(p.y);
+        const below = px < lastEnd + 4 ? (flip = !flip) : (flip = false);
+        const c = el("circle", { cx: px, cy, r: 6.5, fill: L.color, class: "dot" + (selPerson === p ? " sel" : ""), tabindex: 0, role: "button", "aria-label": p.n }, g);
+        c.addEventListener("click", ev => { ev.stopPropagation(); select(L.id, p); });
+        c.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(L.id, p); } });
+        el("text", { x: px + 8, y: below ? cy + 20 : cy - 9, class: "plabel" }, g, p.n);
+        if (!below) lastEnd = px + 8 + p.n.length * 5.6;
+      });
+    });
+  }
+
+  const detail = document.getElementById("tlDetail");
+  function select(id, person) {
+    if (selLane === id && person === selPerson) { selLane = null; selPerson = null; detail.innerHTML = hint; draw(); return; }
+    selLane = id; selPerson = person; draw();
+    const L = TIMELINE.find(t => t.id === id);
+    const span = `${fmt(L.from)} – ${L.ongoing ? "today" : "faded by " + fmt(L.to)}`;
+    detail.innerHTML = `
+      <div class="box">
+        ${person ? `<h3>${esc(person.n)}</h3><div class="muted">${esc(fmt(person.y))} · ${esc(L.name)}</div><p>${esc(person.t)}</p><hr style="border:0;border-top:1px solid var(--line)">` : ""}
+        <h3 style="color:${L.color}">${esc(L.name)}</h3><div class="muted">${esc(span)}</div>
+        <div class="ins"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
+        <div class="tod"><b>Who follows it today:</b> ${esc(L.today)}</div>
+      </div>
+      <div class="box"><b>Key figures and moments</b>
+        <ul class="who">${L.people.map(p => `<li><span class="yr">${esc(fmt(p.y))}</span><b>${esc(p.n)}</b>: ${esc(p.t)}</li>`).join("")}</ul>
+      </div>`;
+  }
+
+  document.getElementById("tlIn").onclick = () => { const i = zoomSteps.indexOf(scale); if (i < zoomSteps.length - 1) { scale = zoomSteps[i + 1]; draw(); } };
+  document.getElementById("tlOut").onclick = () => { const i = zoomSteps.indexOf(scale); if (i > 0) { scale = zoomSteps[i - 1]; draw(); } };
+  const hint = `<div class="box muted">Tap any thread or dot above to see its everyday insight and who follows it today.</div>`;
+  detail.innerHTML = hint;
+  draw();
+})();
