@@ -234,8 +234,8 @@ details.big-btn > :not(summary) { margin-left: 18px; margin-right: 18px; }
 .tl-trad { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .tl-axis { position: sticky; top: var(--navh, 56px); z-index: 5; display: grid; grid-template-columns: 250px minmax(0, 1fr) 28px; gap: 12px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; font-size: .78rem; color: var(--muted); }
 .tl-axis-name { align-self: end; font-weight: 600; }
-.tl-axis-track { position: relative; height: 38px; grid-column: 2; }
-.tl-axis-track .era { position: absolute; top: 0; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-axis-track { position: relative; height: 54px; grid-column: 2; }
+.tl-axis-track .era { position: absolute; top: 0; padding: 0 4px; white-space: nowrap; font-weight: 600; color: var(--ink); opacity: .75; }
 .tl-axis-track .tick { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
 .band { position: absolute; top: 0; bottom: 0; background: transparent; }
 .band.alt { background: rgba(127,127,127,.07); }
@@ -243,16 +243,15 @@ details.big-btn > :not(summary) { margin-left: 18px; margin-right: 18px; }
 .tl-row:hover, .tl-row:focus-visible { background: color-mix(in srgb, var(--c) 9%, transparent); }
 .tl-name b { display: block; color: var(--c); font-size: 1rem; }
 .tl-name small { color: var(--muted); font-size: .8rem; }
-.tl-track { position: relative; height: 26px; border-radius: 6px; overflow: hidden; }
-.tl-bar { position: absolute; top: 8px; height: 10px; border-radius: 5px; background: var(--c); }
+.tl-track { position: relative; height: 66px; border-radius: 6px; }
+.tl-bar { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: var(--c); }
 .tl-bar.faded { opacity: .45; }
-.tl-tick { position: absolute; top: 4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 2px var(--card); }
+.tl-tick { position: absolute; top: 3px; width: 3px; height: 16px; margin-left: -1px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 2px var(--card); }
 .tl-go { color: var(--muted); font-size: 1.4rem; text-align: center; }
 @media (max-width: 700px) {
   .tl-axis { grid-template-columns: minmax(0, 1fr); padding: 6px 12px; }
   .tl-axis-name { display: none; }
   .tl-axis-track { grid-column: 1; }
-  .tl-axis-track .era { display: none; }
   .tl-axis-track .tick:nth-child(odd) { display: none; }
   .tl-row { grid-template-columns: minmax(0, 1fr) 20px; grid-template-areas: "name go" "track go"; gap: 6px 8px; padding: 10px 12px; }
   .tl-name { grid-area: name; } .tl-track { grid-area: track; } .tl-go { grid-area: go; }
@@ -284,3 +283,18 @@ details.big-btn > :not(summary) { margin-left: 18px; margin-right: 18px; }
 .tl-axis-track .tick.end { transform: translateX(-85%); }
 .drow .tl-go { align-self: center; }
 @media (max-width: 700px) { .tl-axis-track .tick.end { transform: translateX(-100%); } }
+
+/* Written labels beside each marker, stacked so they never overlap */
+.tl-row { align-items: start; }
+.tl-row .tl-name { padding-top: 2px; }
+.tl-lbl { position: absolute; top: 24px; z-index: 1; white-space: nowrap; font: 600 .74rem/1.1 var(--sans); color: var(--ink); background: var(--card); border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); border-radius: 6px; padding: 2px 6px; min-height: 0; cursor: pointer; }
+.tl-lbl::before { content: ""; position: absolute; left: 1px; bottom: 100%; width: 1.5px; height: var(--drop, 6px); background: color-mix(in srgb, var(--c) 60%, transparent); }
+.tl-lbl.flip::before { left: auto; right: 1px; }
+.tl-lbl:hover, .tl-lbl:focus-visible { background: color-mix(in srgb, var(--c) 18%, var(--card)); z-index: 2; }
+.tl-row .tl-go { padding-top: 6px; }
+details.tale { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; margin: 10px 0; }
+details.tale > summary { cursor: pointer; font-weight: 700; }
+details.tale[open] { border-left-color: #c9822b; }
+.src { color: var(--muted); font-size: .85rem; font-style: italic; }
+@media (max-width: 700px) { .tl-lbl { font-size: .7rem; padding: 2px 5px; } .tl-axis-track .era { font-size: .7rem; } }
+.tl-axis-track .era { line-height: 17px; } .tl-axis-track .tick { line-height: 16px; }

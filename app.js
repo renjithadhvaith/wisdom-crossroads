@@ -77,6 +77,13 @@
       <p class="meta">${esc(r.note)}</p>`;
   }
   const laneSpan = L => `${fmtYear(L.from)} – ${L.ongoing ? "today" : "faded by " + fmtYear(L.to)}`;
+  function talesBlock(L, isOpen) {
+    const T = (typeof TALES !== "undefined" && TALES[L.id]) || [];
+    if (!T.length) return "";
+    return `<details class="sec"${isOpen ? " open" : ""}><summary>Stories to think with (${T.length})</summary>
+      ${T.map(t => `<details class="tale"><summary>${esc(t.h)}</summary><p class="story-p">${esc(t.p)}</p>
+        <div class="analogy"><b>What it teaches:</b> ${esc(t.lesson)}</div><p class="src">Source: ${esc(t.src)}</p></details>`).join("")}</details>`;
+  }
   function renderLane(L) {
     return `
       <div class="kind" style="color:${L.color}">${KIND.lane} · ${esc(laneSpan(L))}</div>
@@ -85,6 +92,7 @@
       <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
       <details class="sec" open><summary>Why it arose</summary><p>${esc(L.rise)}</p></details>
       <details class="sec" open><summary>A story from its history</summary><p class="story-p">${esc(L.story)}</p></details>
+      ${talesBlock(L, true)}
       <details class="sec" open><summary>Who follows it today</summary><p>${esc(L.today)}</p></details>
       <details class="sec" open><summary>Key figures and moments</summary>
         <ul class="who">${L.people.map(p => `<li><div><span class="yr">${esc(fmtYear(p.y))}</span> <b>${esc(p.n)}</b></div><p>${esc(p.t)} ${esc(p.m || "")}</p></li>`).join("")}</ul></details>`;
@@ -102,7 +110,8 @@
         <h4>A story from its history</h4><p class="story-p">${esc(L.story)}</p>
         <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
         <div class="shared"><b>Who follows it today:</b> ${esc(L.today)}</div>
-      </details>`;
+      </details>
+      ${talesBlock(L, false)}`;
   }
   function render(e) {
     if (e.kind === "modern") return renderModern(e.item.id);
@@ -132,7 +141,7 @@
       if (e.kind === "person") out.push(`${x.n} (${fmtYear(x.y)})`, x.t, x.m || "", "");
       out.push(`${L.name} (${laneSpan(L)})`, "In simple words: " + L.simple, "Why it arose: " + L.rise, "A story: " + L.story, "Everyday insight: " + L.everyday, "Who follows it today: " + L.today, "");
       if (e.kind === "lane") L.people.forEach(p => out.push(`• ${p.n} (${fmtYear(p.y)}): ${p.t} ${p.m || ""}`));
-      if (e.kind === "lane") out.push("");
+      if (e.kind === "lane") { ((typeof TALES !== "undefined" && TALES[L.id]) || []).forEach(t => out.push("", t.h, t.p, "What it teaches: " + t.lesson, "Source: " + t.src)); out.push(""); }
     }
     out.push("From Bridges of Thought: " + linkFor(e.hid));
     return out.join("\n");
@@ -269,7 +278,7 @@
   }
   $$(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.tab; renderCards(); });
   renderCards();
-  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches && ev.target.matches(".card[data-open]")) open(ev.target.dataset.open); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches && ev.target.matches(".card[data-open], .tl-row[data-open]")) open(ev.target.dataset.open); });
 
   // ---------- Comparison table ----------
   $("#compareTable").innerHTML =
@@ -292,17 +301,40 @@
     const eraBands = TIMELINE_ERAS.map((e, i) => `<i class="band${i % 2 ? " alt" : ""}" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%"></i>`).join("");
     const ticks = [-1500, -1000, -500, 0, 500, 1000, 1500, 2000];
     $("#tlAxis").innerHTML = eraBands +
-      TIMELINE_ERAS.map(e => `<span class="era" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%">${esc(e.name)}</span>`).join("") +
+      TIMELINE_ERAS.map(e => `<span class="era" data-x="${pct(e.from)}">${esc(e.name)}</span>`).join("") +
       ticks.map(y => `<span class="tick${y === 2000 ? " end" : ""}" style="left:${pct(y)}%">${y === 0 ? "1 CE" : y < 0 ? -y + " BCE" : y}</span>`).join("");
     $("#tlRows").innerHTML = lanes.map(L => {
       const end = L.ongoing ? MAX : L.to;
-      return `<button class="tl-row" data-open="t-${L.id}" style="--c:${L.color}">
+      return `<div class="tl-row" data-open="t-${L.id}" style="--c:${L.color}" role="button" tabindex="0" aria-label="Open ${esc(L.name)}">
         <span class="tl-name"><b>${esc(L.name)}</b><small>${esc(laneSpan(L))} · ${L.people.length} ${L.people.length === 1 ? "figure" : "figures"}</small></span>
         <span class="tl-track">${eraBands}<span class="tl-bar${L.ongoing ? "" : " faded"}" style="left:${pct(L.from)}%;width:${pct(end) - pct(L.from)}%"></span>
-          ${L.people.map(p => `<span class="tl-tick" style="left:${pct(p.y)}%"></span>`).join("")}</span>
+          ${L.people.map((p, i) => `<span class="tl-tick" style="left:${pct(p.y)}%"></span><button class="tl-lbl" data-open="p-${L.id}-${i}" data-x="${pct(p.y)}" title="${esc(fmtYear(p.y))}: ${esc(p.t)}">${esc(p.n)}</button>`).join("")}</span>
         <span class="tl-go" aria-hidden="true">›</span>
-      </button>`;
+      </div>`;
     }).join("");
+
+    // Lay labels out so none overlap: each goes on the first line where it fits, beside its marker
+    function stack(track, sel, lineH, top) {
+      const W = track.clientWidth; if (!W) return 0;
+      const ends = [];
+      $$(sel, track).forEach(el => {
+        const x = +el.dataset.x / 100 * W, w = el.offsetWidth;
+        let left = x - 2; if (left + w > W) left = Math.max(0, x - w + 2);
+        el.classList.toggle("flip", left < x - 2);
+        let lv = ends.findIndex(e => e <= left); if (lv < 0) { lv = ends.length; ends.push(0); }
+        ends[lv] = left + w + 8;
+        el.style.zIndex = 40 - lv; el.style.left = left + "px"; el.style.top = (top + lv * lineH) + "px"; el.style.setProperty("--drop", (top + lv * lineH - 13) + "px");
+      });
+      return ends.length;
+    }
+    function layout() {
+      const axis = $("#tlAxis"); if (!axis.clientWidth) return;
+      const n = stack(axis, ".era", 19, 0);
+      axis.style.height = (n * 19 + 20) + "px";
+      $$("#tlRows .tl-track").forEach(t => { const lv = stack(t, ".tl-lbl", 20, 24); t.style.height = (24 + lv * 20 + 2) + "px"; });
+    }
+    requestAnimationFrame(layout); window.addEventListener("resize", layout);
+    if (document.fonts) document.fonts.ready.then(layout);
 
     // By date: every person, stacked in order and grouped by era
     const all = TIMELINE.flatMap(L => L.people.map((p, i) => ({ p, L, hid: `p-${L.id}-${i}` }))).sort((a, b) => a.p.y - b.p.y);
@@ -340,7 +372,7 @@
     let title, sub, text;
     if (e.kind === "modern") { const m = MODERN[x.id]; title = m.name; sub = `${m.region} · ${m.who}`; text = [m.name, m.who, m.region].join(" "); }
     else if (e.kind === "religion") { title = x.name; sub = "World religion"; text = [x.name, x.shared, x.note].join(" "); }
-    else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.simple, x.rise, x.story, x.everyday, x.today].join(" "); }
+    else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.simple, x.rise, x.story, x.everyday, x.today, ...((typeof TALES !== "undefined" && TALES[x.id]) || []).map(t => t.h + " " + t.p)].join(" "); }
     else if (e.kind === "person") { title = x.n; sub = `${x.lane.name} · ${fmtYear(x.y)}`; text = [x.n, x.t, x.m || ""].join(" "); }
     else { title = x.name; sub = `${KIND[e.kind]} · ${x.sk}`; text = [x.name, x.sk, x.src, x.adult, x.kid, ...x.deep].join(" "); }
     return { hid: e.hid, title, sub, t: title.toLowerCase(), text: text.toLowerCase() };
