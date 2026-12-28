@@ -221,3 +221,66 @@ details.big-btn > :not(summary) { margin-left: 18px; margin-right: 18px; }
 .who li p { margin: 0; color: var(--ink); }
 .story-p { background: color-mix(in srgb, var(--indigo) 7%, transparent); border-left: 3px solid var(--indigo); padding: 10px 14px; border-radius: 0 10px 10px 0; }
 .mbody, .card, .path, .road, .results button { overflow-wrap: anywhere; }
+
+/* ---- Timeline: stacked rows ---- */
+.quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 6px; }
+.quick > span:first-child { color: var(--muted); font-size: .92rem; margin-right: 2px; }
+#quickChips { display: contents; }
+.chip { border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line)); background: color-mix(in srgb, var(--c) 10%, var(--card)); color: var(--ink); border-radius: 999px; padding: 7px 14px; min-height: 40px; cursor: pointer; font-size: .92rem; }
+.chip:hover { background: color-mix(in srgb, var(--c) 22%, var(--card)); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); margin: 10px 0 12px; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 8px 20px; min-height: 40px; cursor: pointer; font-weight: 600; }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.tl-trad { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.tl-axis { position: sticky; top: var(--navh, 56px); z-index: 5; display: grid; grid-template-columns: 250px minmax(0, 1fr) 28px; gap: 12px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; font-size: .78rem; color: var(--muted); }
+.tl-axis-name { align-self: end; font-weight: 600; }
+.tl-axis-track { position: relative; height: 38px; grid-column: 2; }
+.tl-axis-track .era { position: absolute; top: 0; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-axis-track .tick { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.band { position: absolute; top: 0; bottom: 0; background: transparent; }
+.band.alt { background: rgba(127,127,127,.07); }
+.tl-row { display: grid; grid-template-columns: 250px minmax(0, 1fr) 28px; gap: 12px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.tl-row:hover, .tl-row:focus-visible { background: color-mix(in srgb, var(--c) 9%, transparent); }
+.tl-name b { display: block; color: var(--c); font-size: 1rem; }
+.tl-name small { color: var(--muted); font-size: .8rem; }
+.tl-track { position: relative; height: 26px; border-radius: 6px; overflow: hidden; }
+.tl-bar { position: absolute; top: 8px; height: 10px; border-radius: 5px; background: var(--c); }
+.tl-bar.faded { opacity: .45; }
+.tl-tick { position: absolute; top: 4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 2px var(--card); }
+.tl-go { color: var(--muted); font-size: 1.4rem; text-align: center; }
+@media (max-width: 700px) {
+  .tl-axis { grid-template-columns: minmax(0, 1fr); padding: 6px 12px; }
+  .tl-axis-name { display: none; }
+  .tl-axis-track { grid-column: 1; }
+  .tl-axis-track .era { display: none; }
+  .tl-axis-track .tick:nth-child(odd) { display: none; }
+  .tl-row { grid-template-columns: minmax(0, 1fr) 20px; grid-template-areas: "name go" "track go"; gap: 6px 8px; padding: 10px 12px; }
+  .tl-name { grid-area: name; } .tl-track { grid-area: track; } .tl-go { grid-area: go; }
+}
+/* ---- Timeline: by date ---- */
+.tl-date { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 0 10px; }
+.era-h { position: sticky; top: var(--navh, 56px); z-index: 4; margin: 0; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 1.15rem; }
+.era-h small { font-family: var(--sans); font-weight: 400; color: var(--muted); font-size: .85rem; margin-left: 6px; }
+.dlist { list-style: none; margin: 0; padding: 0; }
+.drow { display: grid; grid-template-columns: 100px minmax(0, 1fr) 24px; gap: 12px; align-items: start; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); border-left: 4px solid var(--c); background: none; text-align: left; cursor: pointer; }
+.drow:hover, .drow:focus-visible { background: color-mix(in srgb, var(--c) 9%, transparent); }
+.dyr { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .9rem; padding-top: 2px; }
+.dtxt b { font-size: 1rem; }
+.dtag { display: inline-block; margin-left: 8px; font-size: .75rem; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--ink); vertical-align: 1px; }
+.dsum { display: block; color: var(--muted); font-size: .92rem; margin-top: 2px; }
+@media (max-width: 600px) { .drow { grid-template-columns: 74px minmax(0, 1fr) 16px; gap: 8px; padding: 10px 12px; } }
+
+/* Always-visible scroll bars on boxes that scroll sideways */
+.map-scroll, .table-scroll, .glance-scroll { scrollbar-width: auto; scrollbar-color: var(--muted) transparent; }
+.map-scroll::-webkit-scrollbar, .table-scroll::-webkit-scrollbar, .glance-scroll::-webkit-scrollbar { height: 12px; width: 12px; }
+.map-scroll::-webkit-scrollbar-thumb, .table-scroll::-webkit-scrollbar-thumb, .glance-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 70%, transparent); border-radius: 8px; border: 3px solid var(--card); }
+.map-scroll::-webkit-scrollbar-track, .table-scroll::-webkit-scrollbar-track, .glance-scroll::-webkit-scrollbar-track { background: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px; }
+
+/* Reading toggle inside the menu */
+.mode.mini { margin: 0; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); flex: none; }
+.mode.mini button { border: 0; min-height: 34px; padding: 4px 12px; font-size: .88rem; }
+@media (max-width: 760px) { .mode.mini { align-self: flex-start; } }
+@media (max-width: 760px) { .mode.mini { display: none; } }
+.tl-axis-track .tick.end { transform: translateX(-85%); }
+.drow .tl-go { align-self: center; }
+@media (max-width: 700px) { .tl-axis-track .tick.end { transform: translateX(-100%); } }

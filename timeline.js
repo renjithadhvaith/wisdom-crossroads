@@ -191,7 +191,7 @@ const TIMELINE = [
     ]
   },
   {
-    id: "gita", name: "Epics and the Gita", color: "#d9771e", from: -400, to: 2026, ongoing: true,
+    id: "gita", name: "Bhagavad Gita & the epics", color: "#d9771e", from: -400, to: 2026, ongoing: true,
     simple: "The Mahabharata is a vast epic about a family war, and the Bhagavad Gita is its philosophical heart: Krishna's advice to the warrior Arjuna, who freezes before battle. The Gita brings earlier ideas together. Act without craving results (karma yoga), know your true self (jnana yoga), meditate (dhyana) and love God (bhakti). Its message: you don't have to run away from the world to be spiritual.",
     rise: "The shramana movements made renunciation look like the only route to freedom. The Gita answers: a householder, a ruler or a warrior can also reach the highest by acting selflessly. It blends the Upanishads, Samkhya, Yoga and devotion into a practical path for everyone.",
     story: "On 16 July 1945, watching the first atomic bomb test in New Mexico, the physicist J. Robert Oppenheimer later said a line from the Gita (11.32) came into his mind: 'Now I am become Death, the destroyer of worlds.' He had learned Sanskrit to read the Gita in the original. The moment shows how the Gita's questions about duty and consequences keep finding new battlefields.",

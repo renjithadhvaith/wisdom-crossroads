@@ -22,7 +22,7 @@
     </div>
     <div class="paths">
       <a href="#map" class="path"><b>Explore the bridge map</b><span>Tap an idea to open it, with alike and differ for each bridge</span></a>
-      <a href="#timeline" class="path"><b>Walk the timeline</b><span>3,500 years, 19 traditions, about 70 thinkers</span></a>
+      <a href="#timeline" class="path"><b>Walk the timeline</b><span>3,500 years, 19 traditions, 75 thinkers, with stories</span></a>
       <a href="#ideas" class="path"><b>Read the big ideas</b><span>The Vedas, the Gita and the schools, as cards</span></a>
       <a href="#religions" class="path"><b>World religions</b><span>Common ground and real differences</span></a>
     </div>
@@ -39,6 +39,9 @@
       <a href="#religions">Religions</a>
       <a href="#quiz">Quiz</a>
       <a href="#about">About</a>
+    </div>
+    <div class="mode mini" role="group" aria-label="Reading level in menu">
+      <button data-mode="kid">Kids</button><button data-mode="adult">Adults</button><button data-mode="both" class="on">Both</button>
     </div>
     <div class="search">
       <input id="q" type="search" placeholder="Search ideas, thinkers, places…" autocomplete="off" aria-label="Search">
@@ -62,7 +65,8 @@
 
   <section id="timeline" class="wrap">
     <h2>Timeline of Indian philosophies</h2>
-    <p class="lead">Each coloured thread is a tradition, and each dot is a thinker or a turning point. Tap a thread to read the tradition in simple words: why it arose, a story from its history, and who follows it today. Tap a dot for that person's story. The dates stay pinned at the top while you scroll. Ancient dates are scholars' estimates.</p>
+    <p class="lead">About 3,500 years of Indian thought, shown as 19 traditions stacked one below the other. Tap any row to read that tradition in simple words: why it arose, a story from its history, its key figures and who follows it today. Switch to <b>By date</b> to see every thinker and moment in order. Ancient dates are scholars' estimates.</p>
+    <div class="quick" aria-label="Open a tradition quickly"><span>Open quickly:</span><span id="quickChips"></span></div>
     <div class="explain">
       <details class="big-btn">
         <summary>Why did new schools keep arising in India? <span>Read the story in 7 short chapters</span></summary>
@@ -74,12 +78,15 @@
         <div class="glance-scroll"><table id="glance"></table></div>
       </details>
     </div>
-    <div class="tl-tools">
-      <button id="tlOut" aria-label="Zoom out">−</button>
-      <button id="tlIn" aria-label="Zoom in">+</button>
-      <span class="muted">Scroll sideways · tap a thread or a dot</span>
+    <div class="seg" role="tablist" aria-label="Timeline view">
+      <button role="tab" id="vTrad" class="on" aria-selected="true">By tradition</button>
+      <button role="tab" id="vDate" aria-selected="false">By date</button>
     </div>
-    <div class="tl-scroll" id="tlScroll"><div class="tl-head"><svg id="tlHead" aria-hidden="true"></svg></div><svg id="tlSvg" role="img" aria-label="Timeline of Indian philosophical traditions"></svg></div>
+    <div id="tlTrad" class="tl-trad">
+      <div class="tl-axis" aria-hidden="true"><div class="tl-axis-name">Tradition</div><div class="tl-axis-track" id="tlAxis"></div></div>
+      <div id="tlRows"></div>
+    </div>
+    <div id="tlDate" class="tl-date" hidden></div>
   </section>
 
   <section id="ideas" class="wrap">

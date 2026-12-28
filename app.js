@@ -284,54 +284,48 @@
       <div class="more">See where it differs →</div>
     </article>`).join("");
 
-  // ---------- Timeline (date row pinned at the top, like a frozen row) ----------
+  // ---------- Timeline: stacked rows (by tradition) and a stacked list (by date) ----------
   (function () {
-    const svg = $("#tlSvg"), head = $("#tlHead");
-    const MIN = -1600, MAX = 2200, laneH = 68, top = 12, pad = 20, headH = 44;
-    const zoomSteps = [0.3, 0.42, 0.55, 0.75, 1, 1.4, 2];
-    let scale = 0.42;
-    function draw() {
-      const x = y => pad + (y - MIN) * scale;
-      const W = x(MAX) + pad, H = top + TIMELINE.length * laneH + 10;
-      for (const [s, h] of [[svg, H], [head, headH]]) { s.setAttribute("width", W); s.setAttribute("height", h); s.setAttribute("viewBox", `0 0 ${W} ${h}`); s.innerHTML = ""; }
-      TIMELINE_ERAS.forEach((e, i) => {
-        const fill = i % 2 ? "rgba(127,127,127,.07)" : "transparent";
-        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill }, svg);
-        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: headH, fill }, head);
-        svgEl("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, head, e.name);
-      });
-      const stepY = scale < 0.5 ? 500 : scale < 1 ? 250 : 100;
-      for (let y = Math.ceil(MIN / stepY) * stepY; y <= 2000; y += stepY) {
-        svgEl("line", { x1: x(y), x2: x(y), y1: 0, y2: H, class: "grid" }, svg);
-        svgEl("line", { x1: x(y), x2: x(y), y1: 24, y2: headH, class: "grid" }, head);
-        svgEl("text", { x: x(y) + 4, y: 38, class: "axis" }, head, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
-      }
-      TIMELINE.forEach((L, i) => {
-        const y0 = top + i * laneH, cy = y0 + 36;
-        const g = svgEl("g", { class: "lane", tabindex: 0, role: "button", "aria-label": L.name }, svg);
-        const end = L.ongoing ? 2026 : L.to;
-        svgEl("rect", { x: x(L.from), y: cy - 9, width: x(end) - x(L.from), height: 18, fill: "transparent" }, g);
-        svgEl("rect", { x: x(L.from), y: cy - 4, width: x(end) - x(L.from), height: 8, rx: 4, fill: L.color, opacity: L.ongoing ? 0.9 : 0.5 }, g);
-        if (!L.ongoing) svgEl("text", { x: x(end) + 6, y: cy + 4, class: "plabel" }, g, "faded");
-        svgEl("text", { x: x(L.from), y: y0 + 12, class: "lane-name", fill: L.color }, g, L.name);
-        g.addEventListener("click", () => open("t-" + L.id));
-        g.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target === g) open("t-" + L.id); });
-        let lastEnd = -1e9, flip = false;
-        L.people.map((p, idx) => ({ p, idx })).sort((a, b) => a.p.y - b.p.y).forEach(({ p, idx }) => {
-          const px = x(p.y);
-          const below = px < lastEnd + 4 ? (flip = !flip) : (flip = false);
-          const hid = `p-${L.id}-${idx}`;
-          const c = svgEl("circle", { cx: px, cy, r: 7, fill: L.color, class: "dot", tabindex: 0, role: "button", "aria-label": p.n }, g);
-          c.addEventListener("click", ev => { ev.stopPropagation(); open(hid); });
-          c.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.stopPropagation(); open(hid); } });
-          svgEl("text", { x: px + 8, y: below ? cy + 20 : cy - 9, class: "plabel" }, g, p.n);
-          if (!below) lastEnd = px + 8 + p.n.length * 5.6;
-        });
-      });
-    }
-    $("#tlIn").onclick = () => { const i = zoomSteps.indexOf(scale); if (i < zoomSteps.length - 1) { scale = zoomSteps[i + 1]; draw(); } };
-    $("#tlOut").onclick = () => { const i = zoomSteps.indexOf(scale); if (i > 0) { scale = zoomSteps[i - 1]; draw(); } };
-    draw();
+    const MIN = -1600, MAX = 2026;
+    const pct = y => ((Math.min(Math.max(y, MIN), MAX) - MIN) / (MAX - MIN)) * 100;
+    const lanes = [...TIMELINE].sort((a, b) => a.from - b.from);
+    const eraBands = TIMELINE_ERAS.map((e, i) => `<i class="band${i % 2 ? " alt" : ""}" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%"></i>`).join("");
+    const ticks = [-1500, -1000, -500, 0, 500, 1000, 1500, 2000];
+    $("#tlAxis").innerHTML = eraBands +
+      TIMELINE_ERAS.map(e => `<span class="era" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%">${esc(e.name)}</span>`).join("") +
+      ticks.map(y => `<span class="tick${y === 2000 ? " end" : ""}" style="left:${pct(y)}%">${y === 0 ? "1 CE" : y < 0 ? -y + " BCE" : y}</span>`).join("");
+    $("#tlRows").innerHTML = lanes.map(L => {
+      const end = L.ongoing ? MAX : L.to;
+      return `<button class="tl-row" data-open="t-${L.id}" style="--c:${L.color}">
+        <span class="tl-name"><b>${esc(L.name)}</b><small>${esc(laneSpan(L))} · ${L.people.length} ${L.people.length === 1 ? "figure" : "figures"}</small></span>
+        <span class="tl-track">${eraBands}<span class="tl-bar${L.ongoing ? "" : " faded"}" style="left:${pct(L.from)}%;width:${pct(end) - pct(L.from)}%"></span>
+          ${L.people.map(p => `<span class="tl-tick" style="left:${pct(p.y)}%"></span>`).join("")}</span>
+        <span class="tl-go" aria-hidden="true">›</span>
+      </button>`;
+    }).join("");
+
+    // By date: every person, stacked in order and grouped by era
+    const all = TIMELINE.flatMap(L => L.people.map((p, i) => ({ p, L, hid: `p-${L.id}-${i}` }))).sort((a, b) => a.p.y - b.p.y);
+    $("#tlDate").innerHTML = TIMELINE_ERAS.map(e => {
+      const items = all.filter(x => x.p.y >= e.from && x.p.y < e.to);
+      if (!items.length) return "";
+      return `<h3 class="era-h">${esc(e.name)} <small>${esc(fmtYear(e.from))} – ${e.to >= 2026 ? "today" : esc(fmtYear(e.to))}</small></h3>
+        <ol class="dlist">${items.map(x => `<li><button class="drow" data-open="${x.hid}" style="--c:${x.L.color}">
+          <span class="dyr">${esc(fmtYear(x.p.y))}</span>
+          <span class="dtxt"><b>${esc(x.p.n)}</b><span class="dtag">${esc(x.L.name)}</span><span class="dsum">${esc(x.p.t)}</span></span>
+          <span class="tl-go" aria-hidden="true">›</span></button></li>`).join("")}</ol>`;
+    }).join("");
+
+    const setView = v => {
+      $("#tlTrad").hidden = v !== "trad"; $("#tlDate").hidden = v !== "date";
+      $("#vTrad").classList.toggle("on", v === "trad"); $("#vDate").classList.toggle("on", v === "date");
+      $("#vTrad").setAttribute("aria-selected", v === "trad"); $("#vDate").setAttribute("aria-selected", v === "date");
+    };
+    $("#vTrad").onclick = () => setView("trad");
+    $("#vDate").onclick = () => setView("date");
+
+    const quick = ["vedic", "upanishad", "gita", "buddhist", "jain", "yoga", "advaita", "bhakti", "sikh", "modern"];
+    $("#quickChips").innerHTML = quick.map(id => { const L = TIMELINE.find(t => t.id === id); return `<button class="chip" data-open="t-${id}" style="--c:${L.color}">${esc(L.name)}</button>`; }).join("");
   })();
 
   // ---------- The story of the schools, and the comparison ----------
@@ -371,6 +365,11 @@
   const toTop = $("#toTop");
   window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 900; }, { passive: true });
   toTop.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // Keep pinned headers just under the sticky menu
+  const nav = $(".topnav");
+  const setNavH = () => document.documentElement.style.setProperty("--navh", nav.offsetHeight + "px");
+  setNavH(); window.addEventListener("resize", setNavH);
 
   // Open a pop-up straight from a shared link
   const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); if (REG[h]) open(h, false); };
