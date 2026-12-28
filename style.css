@@ -390,3 +390,10 @@ ol.views.num { list-style: decimal; padding-left: 22px; }
 .ptable th, .ptable td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
 .ptable td:nth-child(n+3), .ptable th:nth-child(n+3) { text-align: center; }
 @media (max-width: 760px) { .branches, .two { grid-template-columns: 1fr; padding-left: 0; } }
+
+.faq-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.faq { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: 600 1rem var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; min-height: 52px; cursor: pointer; }
+.faq:hover { border-color: var(--ink); }
+.faq span { color: var(--muted); font-size: 1.3rem; }
+ul.refs { padding-left: 20px; } ul.refs li { margin: 4px 0; font-size: .92rem; }
+.faq span { flex: none; min-width: 12px; text-align: right; }
