@@ -298,3 +298,13 @@ details.tale[open] { border-left-color: #c9822b; }
 .src { color: var(--muted); font-size: .85rem; font-style: italic; }
 @media (max-width: 700px) { .tl-lbl { font-size: .7rem; padding: 2px 5px; } .tl-axis-track .era { font-size: .7rem; } }
 .tl-axis-track .era { line-height: 17px; } .tl-axis-track .tick { line-height: 16px; }
+
+/* Era header: one tidy block per era, exactly over its years */
+.tl-axis-track { height: 52px !important; }
+.tl-axis-track .era { position: absolute; top: 0; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0 2px; box-sizing: border-box; border-left: 1px solid var(--line); background: rgba(127,127,127,.04); border-radius: 0; opacity: 1; font: 600 .74rem/1.1 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; }
+.tl-axis-track .era.alt { background: rgba(127,127,127,.10); }
+.tl-axis-track .era > span { display: block; }
+.tl-axis-track .tick { bottom: 2px; }
+ul.kinds { list-style: none; padding: 0; margin: 10px 0; }
+ul.kinds li { padding: 10px 0; border-top: 1px solid var(--line); }
+ul.kinds li b { display: block; margin-bottom: 3px; }

@@ -84,6 +84,19 @@
       ${T.map(t => `<details class="tale"><summary>${esc(t.h)}</summary><p class="story-p">${esc(t.p)}</p>
         <div class="analogy"><b>What it teaches:</b> ${esc(t.lesson)}</div><p class="src">Source: ${esc(t.src)}</p></details>`).join("")}</details>`;
   }
+  function depthBlocks(L) {
+    const D = (typeof DEPTH !== "undefined" && DEPTH[L.id]); if (!D) return "";
+    const k = D.kinds, w = D.world || [];
+    return `${k ? `<details class="sec" open><summary>${esc(k.title)}</summary>
+        ${k.intro ? `<p>${esc(k.intro)}</p>` : ""}
+        <ul class="kinds">${k.items.map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join("")}</ul>
+        <div class="alike"><b>How they're alike:</b> ${esc(k.alike)}</div>
+        <div class="differ"><b>How they differ:</b> ${esc(k.differ)}</div></details>` : ""}
+      ${w.length ? `<details class="sec" open><summary>Echoes around the world (${w.length})</summary>
+        ${w.map(([n, place, same, diff]) => `<details class="bridge"><summary><b>${esc(n)}</b> <small>${esc(place)}</small></summary>
+          <div class="alike"><b>How they're alike:</b> ${esc(same)}</div><div class="differ"><b>Where they differ:</b> ${esc(diff)}</div></details>`).join("")}
+        <button class="link expand">Expand all</button></details>` : ""}`;
+  }
   function renderLane(L) {
     return `
       <div class="kind" style="color:${L.color}">${KIND.lane} · ${esc(laneSpan(L))}</div>
@@ -92,6 +105,7 @@
       <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
       <details class="sec" open><summary>Why it arose</summary><p>${esc(L.rise)}</p></details>
       <details class="sec" open><summary>A story from its history</summary><p class="story-p">${esc(L.story)}</p></details>
+      ${depthBlocks(L)}
       ${talesBlock(L, true)}
       <details class="sec" open><summary>Who follows it today</summary><p>${esc(L.today)}</p></details>
       <details class="sec" open><summary>Key figures and moments</summary>
@@ -141,6 +155,9 @@
       if (e.kind === "person") out.push(`${x.n} (${fmtYear(x.y)})`, x.t, x.m || "", "");
       out.push(`${L.name} (${laneSpan(L)})`, "In simple words: " + L.simple, "Why it arose: " + L.rise, "A story: " + L.story, "Everyday insight: " + L.everyday, "Who follows it today: " + L.today, "");
       if (e.kind === "lane") L.people.forEach(p => out.push(`• ${p.n} (${fmtYear(p.y)}): ${p.t} ${p.m || ""}`));
+      if (e.kind === "lane" && typeof DEPTH !== "undefined" && DEPTH[L.id]) { const D = DEPTH[L.id];
+        if (D.kinds) out.push("", D.kinds.title, D.kinds.intro || "", ...D.kinds.items.map(([n, t]) => `• ${n}: ${t}`), "How they're alike: " + D.kinds.alike, "How they differ: " + D.kinds.differ);
+        if (D.world) out.push("", "Echoes around the world:", ...D.world.map(([n, pl, sa, di]) => `• ${n} (${pl}). Alike: ${sa} Differ: ${di}`)); }
       if (e.kind === "lane") { ((typeof TALES !== "undefined" && TALES[L.id]) || []).forEach(t => out.push("", t.h, t.p, "What it teaches: " + t.lesson, "Source: " + t.src)); out.push(""); }
     }
     out.push("From Bridges of Thought: " + linkFor(e.hid));
@@ -298,10 +315,11 @@
     const MIN = -1600, MAX = 2026;
     const pct = y => ((Math.min(Math.max(y, MIN), MAX) - MIN) / (MAX - MIN)) * 100;
     const lanes = [...TIMELINE].sort((a, b) => a.from - b.from);
+    const ERA_SHORT = [["Vedic", "Vedic"], ["Buddha & sutras", "Buddha"], ["Classical", "Classic"], ["Bhakti & later", "Bhakti"], ["Modern", "Mod."]];
     const eraBands = TIMELINE_ERAS.map((e, i) => `<i class="band${i % 2 ? " alt" : ""}" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%"></i>`).join("");
     const ticks = [-1500, -1000, -500, 0, 500, 1000, 1500, 2000];
     $("#tlAxis").innerHTML = eraBands +
-      TIMELINE_ERAS.map(e => `<span class="era" data-x="${pct(e.from)}">${esc(e.name)}</span>`).join("") +
+      TIMELINE_ERAS.map((e, i) => `<span class="era${i % 2 ? " alt" : ""}" title="${esc(e.name)}: ${esc(fmtYear(e.from))} to ${e.to >= 2026 ? "today" : esc(fmtYear(e.to))}" data-names="${esc([e.name, ERA_SHORT[i][0], ERA_SHORT[i][1]].join("|"))}" style="left:${pct(e.from)}%;width:${pct(e.to) - pct(e.from)}%"><span>${esc(e.name)}</span></span>`).join("") +
       ticks.map(y => `<span class="tick${y === 2000 ? " end" : ""}" style="left:${pct(y)}%">${y === 0 ? "1 CE" : y < 0 ? -y + " BCE" : y}</span>`).join("");
     $("#tlRows").innerHTML = lanes.map(L => {
       const end = L.ongoing ? MAX : L.to;
@@ -329,8 +347,12 @@
     }
     function layout() {
       const axis = $("#tlAxis"); if (!axis.clientWidth) return;
-      const n = stack(axis, ".era", 19, 0);
-      axis.style.height = (n * 19 + 20) + "px";
+      $$(".era", axis).forEach(el => {
+        const t = el.firstElementChild, names = el.dataset.names.split("|");
+        let k = 0; t.textContent = names[0];
+        while (k < names.length - 1 && t.scrollWidth > el.clientWidth - 4) t.textContent = names[++k];
+        t.style.display = ""; if (t.scrollWidth > el.clientWidth - 2) t.style.display = "none";
+      });
       $$("#tlRows .tl-track").forEach(t => { const lv = stack(t, ".tl-lbl", 20, 24); t.style.height = (24 + lv * 20 + 2) + "px"; });
     }
     requestAnimationFrame(layout); window.addEventListener("resize", layout);
@@ -356,7 +378,7 @@
     $("#vTrad").onclick = () => setView("trad");
     $("#vDate").onclick = () => setView("date");
 
-    const quick = ["vedic", "upanishad", "gita", "buddhist", "jain", "yoga", "advaita", "bhakti", "sikh", "modern"];
+    const quick = ["vedic", "upanishad", "gita", "ramayana", "buddhist", "jain", "yoga", "advaita", "bhakti", "sikh", "modern"];
     $("#quickChips").innerHTML = quick.map(id => { const L = TIMELINE.find(t => t.id === id); return `<button class="chip" data-open="t-${id}" style="--c:${L.color}">${esc(L.name)}</button>`; }).join("");
   })();
 
