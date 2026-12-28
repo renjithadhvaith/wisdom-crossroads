@@ -21,9 +21,13 @@
       <button data-mode="both" class="on">Both</button>
     </div>
     <div class="paths">
+      <a href="#story" class="path"><b>Story mode</b><span>3,500 years in 15 illustrated scenes, with what the West and the Abrahamic world were doing</span></a>
       <a href="#map" class="path"><b>Explore the bridge map</b><span>Tap an idea to open it, with alike and differ for each bridge</span></a>
-      <a href="#timeline" class="path"><b>Walk the timeline</b><span>3,500 years, 19 traditions, 75 thinkers, with stories</span></a>
+      <a href="#timeline" class="path"><b>Walk the timeline</b><span>3,500 years, 20 traditions, with stories</span></a>
       <a href="#ideas" class="path"><b>Read the big ideas</b><span>The Vedas, the Gita and the schools, as cards</span></a>
+      <a href="#debates" class="path"><b>Great debates</b><span>Big questions argued by India, the West and the Abrahamic faiths</span></a>
+      <a href="#life" class="path"><b>Life questions</b><span>"I'm angry", "I'm afraid of failing": what each tradition says</span></a>
+      <a href="#verses" class="path"><b>Original verses</b><span>Sanskrit, Pali, Tamil and Gurmukhi, with translations</span></a>
       <a href="#religions" class="path"><b>World religions</b><span>Common ground and real differences</span></a>
     </div>
   </div>
@@ -32,9 +36,13 @@
 <nav class="topnav" aria-label="Sections">
   <div class="wrap navrow">
     <div class="navlinks">
+      <a href="#story">Story</a>
       <a href="#map">Map</a>
       <a href="#timeline">Timeline</a>
       <a href="#ideas">Big ideas</a>
+      <a href="#debates">Debates</a>
+      <a href="#life">Life</a>
+      <a href="#verses">Verses</a>
       <a href="#compare">Compare</a>
       <a href="#religions">Religions</a>
       <a href="#quiz">Quiz</a>
@@ -51,6 +59,13 @@
 </nav>
 
 <main>
+  <section id="story" class="wrap">
+    <h2>Story mode</h2>
+    <p class="lead">Walk through 3,500 years of Indian thought in 15 illustrated scenes. Each one also shows what was happening at the same time in the West and in the world of Judaism, Christianity and Islam. Use the arrow keys or swipe to move.</p>
+    <button id="storyStart" class="big-start">Begin the journey ›</button>
+    <div id="storyChapters" class="chapters"></div>
+  </section>
+
   <section id="map" class="wrap">
     <h2>The bridge map</h2>
     <p class="lead">Each line joins an Indian idea (left) to an idea from somewhere else in the world (right) that rhymes with it. Tap any bubble to open the full explanation in a pop-up, where every bridge says how the ideas are alike and how they differ.</p>
@@ -65,7 +80,7 @@
 
   <section id="timeline" class="wrap">
     <h2>Timeline of Indian philosophies</h2>
-    <p class="lead">About 3,500 years of Indian thought, shown as 19 traditions stacked one below the other. Tap any row to read that tradition in simple words: why it arose, a story from its history, its key figures and who follows it today. Switch to <b>By date</b> to see every thinker and moment in order. Ancient dates are scholars' estimates.</p>
+    <p class="lead">About 3,500 years of Indian thought, shown as 20 traditions stacked one below the other. Tap any row to read that tradition in simple words: why it arose, a story from its history, its key figures and who follows it today. Switch to <b>By date</b> to see every thinker and moment in order. Ancient dates are scholars' estimates.</p>
     <div class="quick" aria-label="Open a tradition quickly"><span>Open quickly:</span><span id="quickChips"></span></div>
     <div class="explain">
       <details class="big-btn">
@@ -119,6 +134,27 @@
     <div id="relCards" class="cards rel"></div>
   </section>
 
+  <section id="debates" class="wrap">
+    <h2>Great debates</h2>
+    <p class="lead">One question at a time, argued by India's schools side by side with Western philosophers and with Judaism, Christianity and Islam, then where they meet and where they split.</p>
+    <div id="debateCards" class="cards qcards"></div>
+  </section>
+
+  <section id="life" class="wrap">
+    <h2>Life questions</h2>
+    <p class="lead">Start from how you feel. Each answer comes from a tradition's own words, with something simple to try.</p>
+    <div id="lifeCards" class="life-chips"></div>
+    <h3 class="sub-h">Lesser-known stories from the Bible and the Hadith</h3>
+    <p class="lead">Stories many people have never heard, each with its exact source and an Indian story that echoes it. Hadith are given with their collection, number and grading.</p>
+    <div id="hiddenCards" class="cards qcards"></div>
+  </section>
+
+  <section id="verses" class="wrap">
+    <h2>Original verses</h2>
+    <p class="lead">Famous lines in their original Sanskrit, Pali, Tamil, Gurmukhi and Hindi, with a transliteration, a plain English translation, a listen button, and parallel lines from Western thinkers and the Abrahamic scriptures.</p>
+    <div id="verseCards" class="cards vcards"></div>
+  </section>
+
   <section id="quiz" class="wrap">
     <h2>Quick quiz</h2>
     <p class="lead">Good for kids, fun for adults.</p>
@@ -140,6 +176,12 @@
 
 <button id="toTop" class="totop" aria-label="Back to top" hidden>↑</button>
 
+<div id="storyMode" class="story-mode" hidden role="dialog" aria-modal="true" aria-label="Story mode">
+  <div class="st-top"><div class="st-progress"><i id="stBar"></i></div><button id="stClose" aria-label="Close story mode">✕</button></div>
+  <div id="stStage" class="st-stage"></div>
+  <div class="st-nav"><button id="stPrev">‹ Back</button><button id="stNext" class="primary">Next ›</button></div>
+</div>
+
 <div id="modal" class="modal" hidden>
   <div class="scrim" data-close></div>
   <div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -157,6 +199,7 @@
 <script src="data.js"></script>
 <script src="timeline.js"></script>
 <script src="depth.js"></script>
+<script src="explore.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

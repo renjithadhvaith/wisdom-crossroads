@@ -36,6 +36,9 @@
     L.people.forEach((p, i) => reg(`p-${L.id}-${i}`, "person", { ...p, lane: L }, pids));
   });
 
+  const HAS_X = typeof EXTRA !== "undefined";
+  if (HAS_X) Object.entries(EXTRA).forEach(([k, X]) => X.items.forEach(x => reg(X.prefix + x.id, k, x)));
+
   // ---------- Pop-up rendering ----------
   const bridgeBlock = (title, sub, l, open, extra = "") => `
     <details class="bridge" ${open ? "open" : ""}>
@@ -128,6 +131,7 @@
       ${talesBlock(L, false)}`;
   }
   function render(e) {
+    if (HAS_X && EXTRA[e.kind]) return EXTRA[e.kind].render(e.item);
     if (e.kind === "modern") return renderModern(e.item.id);
     if (e.kind === "religion") return renderReligion(e.item);
     if (e.kind === "lane") return renderLane(e.item);
@@ -139,7 +143,8 @@
   const linkFor = hid => location.href.split("#")[0] + "#" + hid;
   function plain(e) {
     const x = e.item, out = [];
-    if (["veda", "gita", "school"].includes(e.kind)) {
+    if (HAS_X && EXTRA[e.kind]) out.push(EXTRA[e.kind].plain(x));
+    else if (["veda", "gita", "school"].includes(e.kind)) {
       out.push(`${x.name} (${x.sk}), ${x.src}`, "");
       if (mode !== "kid") out.push(x.adult);
       if (mode !== "adult") out.push("For kids: " + x.kid);
@@ -392,7 +397,8 @@
   const INDEX = Object.values(REG).map(e => {
     const x = e.item;
     let title, sub, text;
-    if (e.kind === "modern") { const m = MODERN[x.id]; title = m.name; sub = `${m.region} · ${m.who}`; text = [m.name, m.who, m.region].join(" "); }
+    if (HAS_X && EXTRA[e.kind]) { title = EXTRA[e.kind].title(x); sub = EXTRA[e.kind].label; text = EXTRA[e.kind].plain(x); }
+    else if (e.kind === "modern") { const m = MODERN[x.id]; title = m.name; sub = `${m.region} · ${m.who}`; text = [m.name, m.who, m.region].join(" "); }
     else if (e.kind === "religion") { title = x.name; sub = "World religion"; text = [x.name, x.shared, x.note].join(" "); }
     else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.simple, x.rise, x.story, x.everyday, x.today, ...((typeof TALES !== "undefined" && TALES[x.id]) || []).map(t => t.h + " " + t.p)].join(" "); }
     else if (e.kind === "person") { title = x.n; sub = `${x.lane.name} · ${fmtYear(x.y)}`; text = [x.n, x.t, x.m || ""].join(" "); }
@@ -450,4 +456,7 @@
     });
   }
   renderQ();
+
+  // ---------- Story mode, debates, life questions, verses ----------
+  if (typeof EXPLORE_INIT === "function") EXPLORE_INIT({ toast });
 })();
