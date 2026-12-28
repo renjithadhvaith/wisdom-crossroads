@@ -1,43 +1,258 @@
 (function () {
   const $ = (s, el = document) => el.querySelector(s);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const NS = "http://www.w3.org/2000/svg";
+  const svgEl = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+  const fmtYear = y => y < 0 ? `c. ${-y} BCE` : y < 1000 ? `c. ${y} CE` : (y < 1700 ? "c. " : "") + y;
+  const KIND = { veda: "Vedas & Upanishads", gita: "Bhagavad Gita", school: "Indian school", modern: "Echo around the world", religion: "World religion", lane: "Tradition on the timeline", person: "Timeline" };
 
   // ---------- Reading-level toggle ----------
+  let mode = "both";
   const setMode = m => {
-    document.body.className = "mode-" + m;
-    document.querySelectorAll(".mode button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+    mode = m; document.body.className = "mode-" + m;
+    $$(".mode button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
     try { localStorage.setItem("bt-mode", m); } catch (e) {}
   };
-  document.querySelectorAll(".mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $$(".mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
   try { const saved = localStorage.getItem("bt-mode"); if (saved) setMode(saved); } catch (e) {}
-
   const both = (kid, adult) =>
-    `<p class="adult"><span class="tag a">Adults</span>${esc(adult)}</p>` +
-    `<p class="kid"><span class="tag k">Kids</span>${esc(kid)}</p>`;
+    `<p class="adult"><span class="tag a">Adults</span>${esc(adult)}</p><p class="kid"><span class="tag k">Kids</span>${esc(kid)}</p>`;
 
-  const bridgesList = links => `<ul>${links.map(l =>
-    `<li><b>${esc(MODERN[l.to].name)}</b> <span class="muted">(${esc(MODERN[l.to].who)})</span>: ${esc(l.note)}</li>`).join("")}</ul>`;
+  // ---------- Registry of everything that can open in the pop-up ----------
+  const IDEAS = [...VEDA.map(x => ({ ...x, kind: "veda" })), ...GITA.map(x => ({ ...x, kind: "gita" })), ...SCHOOLS.map(x => ({ ...x, kind: "school" }))];
+  const REG = {};
+  const reg = (hid, kind, item, list) => { REG[hid] = { hid, kind, item, list }; };
+  const ideaIds = IDEAS.map(x => "i-" + x.id);
+  IDEAS.forEach(x => reg("i-" + x.id, x.kind, x, ideaIds));
+  const backlinks = {};
+  IDEAS.forEach(x => x.links.forEach(l => (backlinks[l.to] = backlinks[l.to] || []).push({ idea: x, link: l })));
+  const relIds = RELIGIONS.map(r => "r-" + r.id);
+  RELIGIONS.forEach(r => reg("r-" + r.id, "religion", r, relIds));
+  const laneIds = TIMELINE.map(L => "t-" + L.id);
+  TIMELINE.forEach(L => {
+    reg("t-" + L.id, "lane", L, laneIds);
+    const pids = L.people.map((p, i) => `p-${L.id}-${i}`);
+    L.people.forEach((p, i) => reg(`p-${L.id}-${i}`, "person", { ...p, lane: L }, pids));
+  });
 
-  // ---------- Gita cards ----------
-  $("#gitaCards").innerHTML = GITA.map(g => `
-    <article class="card gita-card" id="c-${g.id}">
-      <h3>${esc(g.name)}</h3>
-      <div><span class="sk">${esc(g.sk)}</span> <span class="meta">· Gita ${esc(g.verse)}</span></div>
-      ${both(g.kid, g.adult)}
-      <div class="analogy">💡 ${esc(g.analogy)}</div>
-      <details class="adult-open"><summary>Modern bridges (${g.links.length})</summary>${bridgesList(g.links)}</details>
-      <button class="maplink" data-node="${g.id}">Show on map ↑</button>
-    </article>`).join("");
+  // ---------- Pop-up rendering ----------
+  const bridgeBlock = (title, sub, l, open, extra = "") => `
+    <details class="bridge" ${open ? "open" : ""}>
+      <summary><b>${esc(title)}</b> <span class="muted">${esc(sub)}</span></summary>
+      <div class="ad"><div class="alike"><h4>How they're alike</h4><p>${esc(l.same)}</p></div>
+      <div class="differ"><h4>Where they differ</h4><p>${esc(l.differ)}</p></div></div>${extra}
+    </details>`;
 
-  // ---------- School cards ----------
-  $("#schoolCards").innerHTML = SCHOOLS.map(s => `
-    <article class="card school-card" id="c-${s.id}">
-      <h3>${esc(s.name)}</h3>
-      <div class="meta">${esc(s.group)} · ${esc(s.founder)}</div>
-      ${both(s.kid, s.core)}
-      <details><summary>Modern bridges (${s.links.length})</summary>${bridgesList(s.links)}</details>
-      <button class="maplink" data-node="${s.id}">Show on map ↑</button>
-    </article>`).join("");
+  function renderIdea(x) {
+    return `
+      <div class="kind k-${x.kind}">${KIND[x.kind]}</div>
+      <h2 id="mTitle">${esc(x.name)}</h2>
+      <div class="meta"><span class="sk">${esc(x.sk)}</span> · ${esc(x.src)}${x.group ? " · " + esc(x.group) : ""}</div>
+      ${both(x.kid, x.adult)}
+      <div class="analogy"><b>Analogy:</b> ${esc(x.analogy)}</div>
+      <details class="sec" open><summary>The longer explanation</summary>${x.deep.map(p => `<p>${esc(p)}</p>`).join("")}</details>
+      <details class="sec" open><summary>Then and now</summary>
+        <div class="tn"><div><h4>Then</h4><p>${esc(x.then)}</p></div><div><h4>Now</h4><p>${esc(x.now)}</p></div></div></details>
+      <div class="bhead"><h3>Bridges around the world (${x.links.length})</h3><button class="link expand">Expand all</button></div>
+      ${x.links.map((l, i) => { const m = MODERN[l.to]; return bridgeBlock(m.name, `${m.region} · ${m.who}, ${m.era}`, l, i === 0, `<button class="link go" data-open="m-${l.to}">See everything linked to ${esc(m.name)} →</button>`); }).join("")}`;
+  }
+  function renderModern(id) {
+    const m = MODERN[id], bl = backlinks[id] || [];
+    return `
+      <div class="kind k-modern">${KIND.modern} · ${esc(m.region)}</div>
+      <h2 id="mTitle">${esc(m.name)}</h2>
+      <div class="meta">${esc(m.who)} · ${esc(m.era)}</div>
+      <div class="bhead"><h3>Linked Indian ideas (${bl.length})</h3><button class="link expand">Expand all</button></div>
+      ${bl.map((b, i) => bridgeBlock(b.idea.name, `${KIND[b.idea.kind]} · ${b.idea.src}`, b.link, i === 0, `<button class="link go" data-open="i-${b.idea.id}">Open ${esc(b.idea.name)} →</button>`)).join("")}`;
+  }
+  function renderReligion(r) {
+    return `
+      <div class="kind k-religion">${KIND.religion}</div>
+      <h2 id="mTitle">${esc(r.name)}</h2>
+      <div class="meta">${esc(r.origin)}</div>
+      <div class="shared"><b>Common ground with Indian philosophy:</b> ${esc(r.shared)}</div>
+      <h3>Where it takes a different road</h3>
+      <dl class="diverge">${r.diverge.map(d => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl>
+      <p class="meta">${esc(r.note)}</p>`;
+  }
+  function renderLane(L, person) {
+    const span = `${fmtYear(L.from)} – ${L.ongoing ? "today" : "faded by " + fmtYear(L.to)}`;
+    const head = person
+      ? `<div class="kind" style="color:${L.color}">${esc(L.name)} · ${esc(fmtYear(person.y))}</div><h2 id="mTitle">${esc(person.n)}</h2><p class="big">${esc(person.t)}</p><hr><h3 style="color:${L.color}">${esc(L.name)}</h3>`
+      : `<div class="kind" style="color:${L.color}">${KIND.lane}</div><h2 id="mTitle" style="color:${L.color}">${esc(L.name)}</h2>`;
+    return `${head}
+      <div class="meta">${esc(span)}</div>
+      <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
+      <div class="shared"><b>Who follows it today:</b> ${esc(L.today)}</div>
+      <details class="sec" ${person ? "" : "open"}><summary>Key figures and moments (${L.people.length})</summary>
+        <ul class="who">${L.people.map((p, i) => `<li><button class="link" data-open="p-${L.id}-${i}"><span class="yr">${esc(fmtYear(p.y))}</span> <b>${esc(p.n)}</b></button>: ${esc(p.t)}</li>`).join("")}</ul></details>`;
+  }
+  function render(e) {
+    if (e.kind === "modern") return renderModern(e.item.id);
+    if (e.kind === "religion") return renderReligion(e.item);
+    if (e.kind === "lane") return renderLane(e.item);
+    if (e.kind === "person") return renderLane(e.item.lane, e.item);
+    return renderIdea(e.item);
+  }
+
+  // Plain text for Copy and Share
+  const linkFor = hid => location.href.split("#")[0] + "#" + hid;
+  function plain(e) {
+    const x = e.item, out = [];
+    if (["veda", "gita", "school"].includes(e.kind)) {
+      out.push(`${x.name} (${x.sk}), ${x.src}`, "");
+      if (mode !== "kid") out.push(x.adult);
+      if (mode !== "adult") out.push("For kids: " + x.kid);
+      out.push("Analogy: " + x.analogy, "", ...x.deep, "", "Then: " + x.then, "Now: " + x.now, "");
+      x.links.forEach(l => { const m = MODERN[l.to]; out.push(`↔ ${m.name} (${m.region}; ${m.who})`, "  Alike: " + l.same, "  Differ: " + l.differ, ""); });
+    } else if (e.kind === "modern") {
+      const m = MODERN[x.id]; out.push(`${m.name}: ${m.who}, ${m.era} (${m.region})`, "");
+      (backlinks[x.id] || []).forEach(b => out.push(`↔ ${b.idea.name} (${b.idea.src})`, "  Alike: " + b.link.same, "  Differ: " + b.link.differ, ""));
+    } else if (e.kind === "religion") {
+      out.push(`${x.name} (${x.origin})`, "", "Common ground: " + x.shared, "", ...x.diverge.map(d => `${d[0]}: ${d[1]}`), "", x.note, "");
+    } else {
+      const L = e.kind === "person" ? x.lane : x;
+      if (e.kind === "person") out.push(`${x.n} (${fmtYear(x.y)}): ${x.t}`, "");
+      out.push(L.name, "Everyday insight: " + L.everyday, "Who follows it today: " + L.today, "");
+    }
+    out.push("From Bridges of Thought: " + linkFor(e.hid));
+    return out.join("\n");
+  }
+
+  // ---------- Pop-up behaviour ----------
+  const modal = $("#modal"), body = $("#mBody"), sheet = $(".sheet", modal);
+  let cur = null, lastFocus = null;
+  function open(hid, push = true) {
+    const e = REG[hid]; if (!e) return;
+    if (modal.hidden) lastFocus = document.activeElement;
+    cur = e;
+    body.innerHTML = render(e);
+    const i = e.list.indexOf(hid);
+    $("#mPos").textContent = `${i + 1} of ${e.list.length}`;
+    $("#mPrev").disabled = i <= 0; $("#mNext").disabled = i >= e.list.length - 1;
+    if (modal.hidden) { modal.hidden = false; document.documentElement.classList.add("noscroll"); }
+    body.scrollTop = 0;
+    sheet.focus();
+    if (push) try { history.replaceState(null, "", "#" + hid); } catch (err) {}
+    highlight(e);
+  }
+  function close() {
+    modal.hidden = true; cur = null; document.documentElement.classList.remove("noscroll");
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
+    highlight(null);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  const step = d => { if (!cur) return; const i = cur.list.indexOf(cur.hid) + d; if (i >= 0 && i < cur.list.length) open(cur.list[i]); };
+  $("#mPrev").onclick = () => step(-1);
+  $("#mNext").onclick = () => step(1);
+  $$("[data-close]", modal).forEach(b => b.addEventListener("click", close));
+  document.addEventListener("keydown", ev => {
+    if (modal.hidden) return;
+    if (ev.key === "Escape") close();
+    if (ev.key === "ArrowLeft") step(-1);
+    if (ev.key === "ArrowRight") step(1);
+  });
+  body.addEventListener("click", ev => {
+    const ex = ev.target.closest(".expand");
+    if (ex) { const all = $$(".bridge", body), openAll = all.some(d => !d.open); all.forEach(d => d.open = openAll); ex.textContent = openAll ? "Collapse all" : "Expand all"; }
+  });
+  document.addEventListener("click", ev => {
+    const t = ev.target.closest("[data-open]");
+    if (t) { ev.preventDefault(); open(t.dataset.open); }
+  });
+
+  // Copy & share
+  const toast = msg => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2000); };
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      sheet.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+    }
+  }
+  $("#mCopy").onclick = async () => { if (cur) toast(await copy(plain(cur)) ? "Copied. Paste it anywhere." : "Couldn't copy here. Select the text instead."); };
+  $("#mShare").onclick = async () => {
+    if (!cur) return;
+    const title = ($("#mTitle", body) || {}).textContent || "Bridges of Thought";
+    if (navigator.share) { try { await navigator.share({ title, text: plain(cur), url: linkFor(cur.hid) }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    toast(await copy(linkFor(cur.hid)) ? "Link copied. Send it to anyone." : "Couldn't copy the link here.");
+  };
+
+  // ---------- Bridge map ----------
+  const map = $("#bridgeMap");
+  const edges = [];
+  IDEAS.forEach((n, i) => n.links.forEach(l => edges.push({ from: n.id, to: l.to, li: i })));
+  const used = [...new Set(edges.map(e => e.to))];
+  const bary = id => { const xs = edges.filter(e => e.to === id).map(e => e.li); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+  const right = used.sort((a, b) => bary(a) - bary(b));
+  const modIds = right.map(id => "m-" + id);
+  right.forEach(id => reg("m-" + id, "modern", { id }, modIds));
+
+  const W = 860, boxW = 300, boxH = 26, top = 40, rowH = 32;
+  const rows = Math.max(IDEAS.length + 2, right.length);
+  const H = top + rows * rowH + 10;
+  map.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const pos = {};
+  const leftStep = (rows * rowH) / (IDEAS.length + 2);
+  let slot = 0, prevKind = IDEAS[0].kind;
+  IDEAS.forEach(n => { if (n.kind !== prevKind) { slot++; prevKind = n.kind; } pos["i-" + n.id] = { x: 8, y: top + slot * leftStep + (leftStep - boxH) / 2 }; slot++; });
+  const rStep = (rows * rowH) / right.length;
+  right.forEach((id, i) => pos["m-" + id] = { x: W - boxW - 8, y: top + i * rStep + (rStep - boxH) / 2 });
+  svgEl("text", { x: 8, y: 22, class: "col-title" }, map, "From India");
+  svgEl("text", { x: W - boxW - 8, y: 22, class: "col-title" }, map, "Echoes around the world");
+  const gLinks = svgEl("g", {}, map);
+  edges.forEach(e => {
+    const a = pos["i-" + e.from], b = pos["m-" + e.to];
+    const x1 = a.x + boxW, y1 = a.y + boxH / 2, x2 = b.x, y2 = b.y + boxH / 2, mx = (x1 + x2) / 2;
+    e.path = svgEl("path", { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, class: "link" }, gLinks);
+  });
+  const cssv = k => getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim();
+  const nodeEls = {};
+  const addNode = (hid, label, sub, kind) => {
+    const p = pos[hid];
+    const g = svgEl("g", { class: "node", transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": label }, map);
+    const c = cssv(kind);
+    svgEl("rect", { width: boxW, height: boxH, rx: 13, fill: c + "22", stroke: c }, g);
+    const t = svgEl("text", { x: 12, y: 17 }, g, label);
+    if (sub) svgEl("tspan", { class: "sub", dx: 6 }, t, sub);
+    g.addEventListener("click", () => open(hid));
+    g.addEventListener("mouseenter", () => hover(hid)); g.addEventListener("mouseleave", () => hover(null));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(hid); } });
+    nodeEls[hid] = g;
+  };
+  IDEAS.forEach(n => addNode("i-" + n.id, n.name, "", n.kind));
+  right.forEach(id => addNode("m-" + id, MODERN[id].name, MODERN[id].region, "modern"));
+  let pinned = null;
+  function lightUp(hid) {
+    if (!hid || !nodeEls[hid]) { map.classList.remove("active"); Object.values(nodeEls).forEach(g => g.classList.remove("hi")); edges.forEach(e => e.path.classList.remove("hi")); return; }
+    const mine = edges.filter(e => "i-" + e.from === hid || "m-" + e.to === hid);
+    const on = new Set([hid, ...mine.flatMap(e => ["i-" + e.from, "m-" + e.to])]);
+    map.classList.add("active");
+    Object.entries(nodeEls).forEach(([k, g]) => g.classList.toggle("hi", on.has(k)));
+    edges.forEach(e => e.path.classList.toggle("hi", mine.includes(e)));
+  }
+  const hover = hid => lightUp(hid || pinned);
+  function highlight(e) { pinned = e && nodeEls[e.hid] ? e.hid : null; lightUp(pinned); }
+
+  // ---------- Idea cards with tabs ----------
+  let tab = "veda";
+  function renderCards() {
+    const list = IDEAS.filter(x => x.kind === tab);
+    $("#ideaCards").innerHTML = list.map(x => `
+      <article class="card c-${x.kind}" data-open="i-${x.id}" tabindex="0">
+        <h3>${esc(x.name)}</h3>
+        <div class="meta"><span class="sk">${esc(x.sk)}</span> · ${esc(x.src)}</div>
+        ${both(x.kid, x.adult)}
+        <div class="analogy">${esc(x.analogy)}</div>
+        <div class="more">Open the full explanation and ${x.links.length} bridges →</div>
+      </article>`).join("");
+    $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    $$(".tabnote").forEach(p => p.hidden = p.dataset.for !== tab);
+  }
+  $$(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.tab; renderCards(); });
+  renderCards();
+  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches && ev.target.matches(".card[data-open]")) open(ev.target.dataset.open); });
 
   // ---------- Comparison table ----------
   $("#compareTable").innerHTML =
@@ -46,196 +261,115 @@
 
   // ---------- Religion cards ----------
   $("#relCards").innerHTML = RELIGIONS.map(r => `
-    <article class="card">
-      <h3>${esc(r.name)}</h3>
-      <div class="meta">${esc(r.origin)}</div>
+    <article class="card c-rel" data-open="r-${r.id}" tabindex="0">
+      <h3>${esc(r.name)}</h3><div class="meta">${esc(r.origin)}</div>
       <div class="shared"><b>Common ground:</b> ${esc(r.shared)}</div>
-      <dl class="diverge">${r.diverge.map(d => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl>
-      <p class="meta">${esc(r.note)}</p>
+      <div class="more">See where it differs →</div>
     </article>`).join("");
 
-  // ---------- Bridge map ----------
-  const svg = $("#bridgeMap");
-  const NS = "http://www.w3.org/2000/svg";
-  const left = [...GITA.map(g => ({ ...g, kind: "gita" })), ...SCHOOLS.map(s => ({ ...s, kind: "school" }))];
-  const edges = [];
-  left.forEach((n, i) => n.links.forEach(l => edges.push({ from: n.id, to: l.to, li: i, note: l.note })));
-
-  // order modern nodes by the average position of what links to them (fewer crossings)
-  const used = [...new Set(edges.map(e => e.to))];
-  const bary = id => { const xs = edges.filter(e => e.to === id).map(e => e.li); return xs.reduce((a, b) => a + b, 0) / xs.length; };
-  const right = used.sort((a, b) => bary(a) - bary(b)).map(id => ({ id, ...MODERN[id], kind: "modern" }));
-
-  const W = 780, boxW = 250, boxH = 28, top = 40;
-  const rows = Math.max(left.length, right.length);
-  const H = top + rows * 38 + 10;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const yFor = (i, n) => top + i * ((rows * 38) / n) + ((rows * 38) / n - boxH) / 2;
-  const pos = {};
-  left.forEach((n, i) => pos[n.id] = { x: 10, y: yFor(i, left.length) });
-  right.forEach((n, i) => pos[n.id] = { x: W - boxW - 10, y: yFor(i, right.length) });
-
-  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
-  const t1 = el("text", { x: 10, y: 22, class: "col-title" }, svg); t1.textContent = "From India";
-  const t2 = el("text", { x: W - boxW - 10, y: 22, class: "col-title" }, svg); t2.textContent = "Echoes elsewhere";
-
-  const gLinks = el("g", {}, svg);
-  edges.forEach(e => {
-    const a = pos[e.from], b = pos[e.to];
-    const x1 = a.x + boxW, y1 = a.y + boxH / 2, x2 = b.x, y2 = b.y + boxH / 2, mx = (x1 + x2) / 2;
-    e.path = el("path", { d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, class: "link" }, gLinks);
-  });
-
-  const color = k => getComputedStyle(document.documentElement).getPropertyValue("--" + k).trim();
-  const nodeEls = {};
-  [...left, ...right].forEach(n => {
-    const p = pos[n.id];
-    const g = el("g", { class: "node", transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "aria-label": n.name }, svg);
-    const c = color(n.kind);
-    el("rect", { width: boxW, height: boxH, rx: 14, fill: c + "22", stroke: c }, g);
-    const t = el("text", { x: 14, y: 18.5 }, g); t.textContent = n.name;
-    g.addEventListener("click", () => select(n.id));
-    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.id); } });
-    nodeEls[n.id] = g;
-  });
-
-  const detail = $("#mapDetail");
-  let current = null;
-  function select(id) {
-    if (current === id) { current = null; svg.classList.remove("active"); Object.values(nodeEls).forEach(g => g.classList.remove("hi")); edges.forEach(e => e.path.classList.remove("hi")); detail.innerHTML = `<p class="muted">Select an idea on the map to see its bridges.</p>`; return; }
-    current = id;
-    svg.classList.add("active");
-    const mine = edges.filter(e => e.from === id || e.to === id);
-    const on = new Set([id, ...mine.flatMap(e => [e.from, e.to])]);
-    Object.entries(nodeEls).forEach(([k, g]) => g.classList.toggle("hi", on.has(k)));
-    edges.forEach(e => e.path.classList.toggle("hi", mine.includes(e)));
-
-    const L = left.find(n => n.id === id);
-    if (L) {
-      const kidTxt = L.kid, adultTxt = L.adult || L.core;
-      detail.innerHTML = `<h3>${esc(L.name)}</h3>
-        <div class="meta">${L.kind === "gita" ? `<span class="sk">${esc(L.sk)}</span> · Gita ${esc(L.verse)}` : esc(L.group)}</div>
-        ${both(kidTxt, adultTxt)}
-        ${L.links.map(l => `<div class="bridge"><b>↔ ${esc(MODERN[l.to].name)}</b><span class="muted">${esc(MODERN[l.to].who)}, ${esc(MODERN[l.to].era)}</span><p>${esc(l.note)}</p></div>`).join("")}
-        <button class="maplink" data-card="${L.id}">Read the full card ↓</button>`;
-    } else {
-      const M = MODERN[id];
-      detail.innerHTML = `<h3>${esc(M.name)}</h3><div class="meta">${esc(M.who)} · ${esc(M.era)}</div>
-        ${mine.map(e => { const s = left.find(n => n.id === e.from); return `<div class="bridge"><b>↔ ${esc(s.name)}</b><span class="muted">${s.kind === "gita" ? "Gita " + esc(s.verse) : esc(s.group)}</span><p>${esc(e.note)}</p></div>`; }).join("")}`;
+  // ---------- Timeline ----------
+  (function () {
+    const svg = $("#tlSvg");
+    const MIN = -1600, MAX = 2060, laneH = 68, top = 50, pad = 20;
+    const zoomSteps = [0.3, 0.42, 0.55, 0.75, 1, 1.4, 2];
+    let scale = 0.42;
+    function draw() {
+      const x = y => pad + (y - MIN) * scale;
+      const W = x(MAX) + pad, H = top + TIMELINE.length * laneH + 10;
+      svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = "";
+      TIMELINE_ERAS.forEach((e, i) => {
+        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill: i % 2 ? "rgba(127,127,127,.06)" : "transparent" }, svg);
+        svgEl("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, svg, e.name);
+      });
+      const stepY = scale < 0.5 ? 500 : scale < 1 ? 250 : 100;
+      for (let y = Math.ceil(MIN / stepY) * stepY; y <= 2000; y += stepY) {
+        svgEl("line", { x1: x(y), x2: x(y), y1: 24, y2: H, class: "grid" }, svg);
+        svgEl("text", { x: x(y) + 3, y: 38, class: "axis" }, svg, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
+      }
+      TIMELINE.forEach((L, i) => {
+        const y0 = top + i * laneH, cy = y0 + 36;
+        const g = svgEl("g", { class: "lane", tabindex: 0, role: "button", "aria-label": L.name }, svg);
+        const end = L.ongoing ? 2026 : L.to;
+        svgEl("rect", { x: x(L.from), y: cy - 9, width: x(end) - x(L.from), height: 18, fill: "transparent" }, g);
+        svgEl("rect", { x: x(L.from), y: cy - 4, width: x(end) - x(L.from), height: 8, rx: 4, fill: L.color, opacity: L.ongoing ? 0.9 : 0.5 }, g);
+        if (!L.ongoing) svgEl("text", { x: x(end) + 6, y: cy + 4, class: "plabel" }, g, "faded");
+        svgEl("text", { x: x(L.from), y: y0 + 12, class: "lane-name", fill: L.color }, g, L.name);
+        g.addEventListener("click", () => open("t-" + L.id));
+        g.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target === g) open("t-" + L.id); });
+        let lastEnd = -1e9, flip = false;
+        L.people.map((p, idx) => ({ p, idx })).sort((a, b) => a.p.y - b.p.y).forEach(({ p, idx }) => {
+          const px = x(p.y);
+          const below = px < lastEnd + 4 ? (flip = !flip) : (flip = false);
+          const hid = `p-${L.id}-${idx}`;
+          const c = svgEl("circle", { cx: px, cy, r: 7, fill: L.color, class: "dot", tabindex: 0, role: "button", "aria-label": p.n }, g);
+          c.addEventListener("click", ev => { ev.stopPropagation(); open(hid); });
+          c.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.stopPropagation(); open(hid); } });
+          svgEl("text", { x: px + 8, y: below ? cy + 20 : cy - 9, class: "plabel" }, g, p.n);
+          if (!below) lastEnd = px + 8 + p.n.length * 5.6;
+        });
+      });
     }
-  }
+    $("#tlIn").onclick = () => { const i = zoomSteps.indexOf(scale); if (i < zoomSteps.length - 1) { scale = zoomSteps[i + 1]; draw(); } };
+    $("#tlOut").onclick = () => { const i = zoomSteps.indexOf(scale); if (i > 0) { scale = zoomSteps[i - 1]; draw(); } };
+    draw();
+  })();
 
-  document.addEventListener("click", ev => {
-    const b = ev.target.closest(".maplink");
-    if (!b) return;
-    if (b.dataset.node) { select(b.dataset.node === current ? (current = null, b.dataset.node) : b.dataset.node); $("#map").scrollIntoView(); }
-    if (b.dataset.card) { const c = document.getElementById("c-" + b.dataset.card); c.scrollIntoView({ block: "center" }); c.querySelector("details")?.setAttribute("open", ""); }
+  // ---------- Search ----------
+  const INDEX = Object.values(REG).map(e => {
+    const x = e.item;
+    let title, sub, text;
+    if (e.kind === "modern") { const m = MODERN[x.id]; title = m.name; sub = `${m.region} · ${m.who}`; text = [m.name, m.who, m.region].join(" "); }
+    else if (e.kind === "religion") { title = x.name; sub = "World religion"; text = [x.name, x.shared, x.note].join(" "); }
+    else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.everyday, x.today].join(" "); }
+    else if (e.kind === "person") { title = x.n; sub = `${x.lane.name} · ${fmtYear(x.y)}`; text = [x.n, x.t].join(" "); }
+    else { title = x.name; sub = `${KIND[e.kind]} · ${x.sk}`; text = [x.name, x.sk, x.src, x.adult, x.kid, ...x.deep].join(" "); }
+    return { hid: e.hid, title, sub, t: title.toLowerCase(), text: text.toLowerCase() };
   });
+  const q = $("#q"), res = $("#results");
+  q.addEventListener("input", () => {
+    const s = q.value.trim().toLowerCase();
+    if (s.length < 2) { res.hidden = true; return; }
+    const hits = INDEX.map(r => ({ r, score: r.t.includes(s) ? 2 : r.text.includes(s) ? 1 : 0 })).filter(h => h.score).sort((a, b) => b.score - a.score).slice(0, 10);
+    res.innerHTML = hits.length ? hits.map(h => `<button data-open="${h.r.hid}"><b>${esc(h.r.title)}</b><span>${esc(h.r.sub)}</span></button>`).join("") : `<div class="none">No matches. Try "karma", "Stoic" or "Buddha".</div>`;
+    res.hidden = false;
+  });
+  q.addEventListener("keydown", ev => { if (ev.key === "Enter") { const b = $("button", res); if (b) b.click(); } if (ev.key === "Escape") { res.hidden = true; q.blur(); } });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".search") || ev.target.closest("[data-open]")) res.hidden = true; });
+
+  // ---------- Navigation helpers ----------
+  const links = $$(".navlinks a");
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+  }), { rootMargin: "-40% 0px -55% 0px" });
+  $$("main section[id]").forEach(s => io.observe(s));
+  const toTop = $("#toTop");
+  window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 900; }, { passive: true });
+  toTop.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // Open a pop-up straight from a shared link
+  const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); if (REG[h]) open(h, false); };
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
 
   // ---------- Quiz ----------
   const box = $("#quizBox");
-  let qi = 0, score = 0;
+  let qi = 0, score = 0, done = false;
   function renderQ() {
     if (qi >= QUIZ.length) {
-      box.innerHTML = `<p class="q">You got ${score} out of ${QUIZ.length}! ${score >= 6 ? "🌟 Wonderful!" : "🙏 Every try teaches something."}</p><button class="next">Play again</button>`;
+      box.innerHTML = `<p class="q">You got ${score} out of ${QUIZ.length}! ${score >= 6 ? "Wonderful!" : "Every try teaches something."}</p><button class="next">Play again</button>`;
       $(".next", box).onclick = () => { qi = 0; score = 0; renderQ(); };
       return;
     }
-    const q = QUIZ[qi];
-    box.innerHTML = `<p class="q">${esc(q.q)}</p><div class="opts">${q.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join("")}</div>
+    const item = QUIZ[qi]; done = false;
+    box.innerHTML = `<p class="q">${esc(item.q)}</p><div class="opts">${item.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join("")}</div>
       <div class="bar"><span>Question ${qi + 1} of ${QUIZ.length} · Score ${score}</span><button class="next" hidden>Next →</button></div>`;
-    box.querySelectorAll(".opts button").forEach(btn => btn.onclick = () => {
-      if (box.dataset.done === "1") return;
-      box.dataset.done = "1";
-      const i = +btn.dataset.i;
-      if (i === q.c) score++;
-      box.querySelectorAll(".opts button").forEach((b, j) => { if (j === q.c) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
-      const n = $(".next", box); n.hidden = false; n.onclick = () => { qi++; box.dataset.done = "0"; renderQ(); };
+    $$(".opts button", box).forEach(btn => btn.onclick = () => {
+      if (done) return; done = true;
+      const i = +btn.dataset.i; if (i === item.c) score++;
+      $$(".opts button", box).forEach((b, j) => { if (j === item.c) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+      const n = $(".next", box); n.hidden = false; n.onclick = () => { qi++; renderQ(); };
     });
   }
-  box.dataset.done = "0";
   renderQ();
-})();
-
-// ---------- Timeline ----------
-(function () {
-  const svg = document.getElementById("tlSvg");
-  if (!svg || typeof TIMELINE === "undefined") return;
-  const NS = "http://www.w3.org/2000/svg";
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const fmt = y => y < 0 ? `c. ${-y} BCE` : y < 1000 ? `c. ${y} CE` : (y < 1700 ? "c. " : "") + y;
-  const MIN = -1600, MAX = 2060, laneH = 68, top = 50, pad = 20;
-  let scale = 0.42, selLane = null, selPerson = null;
-  const zoomSteps = [0.3, 0.42, 0.55, 0.75, 1, 1.4, 2];
-
-  function el(tag, attrs, parent, text) {
-    const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    if (text != null) e.textContent = text;
-    parent.appendChild(e); return e;
-  }
-
-  function draw() {
-    const x = y => pad + (y - MIN) * scale;
-    const W = x(MAX) + pad, H = top + TIMELINE.length * laneH + 10;
-    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = "";
-    // eras
-    TIMELINE_ERAS.forEach((e, i) => {
-      el("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill: i % 2 ? "rgba(127,127,127,.06)" : "transparent" }, svg);
-      el("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, svg, e.name);
-    });
-    // axis
-    const step = scale < 0.5 ? 500 : scale < 1 ? 250 : 100;
-    for (let y = Math.ceil(MIN / step) * step; y <= 2000; y += step) {
-      el("line", { x1: x(y), x2: x(y), y1: 24, y2: H, class: "grid" }, svg);
-      el("text", { x: x(y) + 3, y: 38, class: "axis" }, svg, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
-    }
-    // lanes
-    TIMELINE.forEach((L, i) => {
-      const y0 = top + i * laneH, cy = y0 + 36;
-      const dim = selLane && selLane !== L.id;
-      const g = el("g", { class: "lane" + (dim ? " dim" : "") }, svg);
-      const end = L.ongoing ? 2026 : L.to;
-      el("rect", { x: x(L.from), y: cy - 4, width: x(end) - x(L.from), height: 8, rx: 4, fill: L.color, opacity: L.ongoing ? 0.9 : 0.5 }, g);
-      if (!L.ongoing) el("text", { x: x(end) + 6, y: cy + 4, class: "plabel" }, g, "faded");
-      el("text", { x: x(L.from), y: y0 + 12, class: "lane-name", fill: L.color }, g, L.name);
-      g.addEventListener("click", () => select(L.id, null));
-      // people with alternating labels to avoid overlap
-      let lastEnd = -1e9, flip = false;
-      [...L.people].sort((a, b) => a.y - b.y).forEach(p => {
-        const px = x(p.y);
-        const below = px < lastEnd + 4 ? (flip = !flip) : (flip = false);
-        const c = el("circle", { cx: px, cy, r: 6.5, fill: L.color, class: "dot" + (selPerson === p ? " sel" : ""), tabindex: 0, role: "button", "aria-label": p.n }, g);
-        c.addEventListener("click", ev => { ev.stopPropagation(); select(L.id, p); });
-        c.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(L.id, p); } });
-        el("text", { x: px + 8, y: below ? cy + 20 : cy - 9, class: "plabel" }, g, p.n);
-        if (!below) lastEnd = px + 8 + p.n.length * 5.6;
-      });
-    });
-  }
-
-  const detail = document.getElementById("tlDetail");
-  function select(id, person) {
-    if (selLane === id && person === selPerson) { selLane = null; selPerson = null; detail.innerHTML = hint; draw(); return; }
-    selLane = id; selPerson = person; draw();
-    const L = TIMELINE.find(t => t.id === id);
-    const span = `${fmt(L.from)} – ${L.ongoing ? "today" : "faded by " + fmt(L.to)}`;
-    detail.innerHTML = `
-      <div class="box">
-        ${person ? `<h3>${esc(person.n)}</h3><div class="muted">${esc(fmt(person.y))} · ${esc(L.name)}</div><p>${esc(person.t)}</p><hr style="border:0;border-top:1px solid var(--line)">` : ""}
-        <h3 style="color:${L.color}">${esc(L.name)}</h3><div class="muted">${esc(span)}</div>
-        <div class="ins"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
-        <div class="tod"><b>Who follows it today:</b> ${esc(L.today)}</div>
-      </div>
-      <div class="box"><b>Key figures and moments</b>
-        <ul class="who">${L.people.map(p => `<li><span class="yr">${esc(fmt(p.y))}</span><b>${esc(p.n)}</b>: ${esc(p.t)}</li>`).join("")}</ul>
-      </div>`;
-  }
-
-  document.getElementById("tlIn").onclick = () => { const i = zoomSteps.indexOf(scale); if (i < zoomSteps.length - 1) { scale = zoomSteps[i + 1]; draw(); } };
-  document.getElementById("tlOut").onclick = () => { const i = zoomSteps.indexOf(scale); if (i > 0) { scale = zoomSteps[i - 1]; draw(); } };
-  const hint = `<div class="box muted">Tap any thread or dot above to see its everyday insight and who follows it today.</div>`;
-  detail.innerHTML = hint;
-  draw();
 })();

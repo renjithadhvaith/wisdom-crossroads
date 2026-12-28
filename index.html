@@ -3,97 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bridges of Thought: Indian Philosophy Meets the Modern World</title>
-<meta name="claude:search" content="An interactive guide linking the Bhagavad Gita and the Indian schools of philosophy to modern and Western ideas. Readers tap a bridge map of connected ideas, switch between kid and adult explanations, compare traditions in a table, read how world religions share and differ, and take a short quiz. Warm saffron and indigo cards on a light background.">
-<meta name="description" content="An interactive map linking the Bhagavad Gita and the Indian darshanas to modern philosophy, with simple insights for kids and adults, and a respectful look at how world religions differ.">
+<title>Bridges of Thought: Indian Philosophy Meets the World</title>
+<meta name="claude:search" content="An interactive guide linking the Vedas, the Bhagavad Gita and the Indian schools of philosophy to ideas from Greece, China, Egypt, Iran, Africa and the modern West. Readers tap a bridge map or a 3,500-year timeline to open pop-up explanations with alike-and-differ comparisons, then-and-now examples, and copy and share buttons, switch between kid and adult reading, search, compare world religions and take a quiz. Warm saffron and indigo cards on a light background.">
+<meta name="description" content="Indian philosophy (the Vedas, the Gita and the darshanas) linked to ideas from around the world, with deep comparisons, then-and-now examples and simple insights for kids and adults.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="mode-both">
 
 <header class="hero">
   <div class="wrap">
-    <p class="eyebrow">An interactive guide</p>
     <h1>Bridges of Thought</h1>
-    <p class="sub">The Bhagavad Gita and India's schools of philosophy, linked to modern ideas, with stories and analogies for curious kids and grown-ups.</p>
+    <p class="sub">The Vedas, the Bhagavad Gita and India's schools of philosophy, side by side with ideas from Greece, China, Egypt, Iran, Africa and the modern world. Find out where they agree, where they truly differ, and what it means for life today.</p>
     <div class="mode" role="group" aria-label="Reading level">
       <span>Read as:</span>
-      <button data-mode="kid">🧒 Kids</button>
-      <button data-mode="adult">🧑 Adults</button>
-      <button data-mode="both" class="on">👪 Both</button>
+      <button data-mode="kid">Kids</button>
+      <button data-mode="adult">Adults</button>
+      <button data-mode="both" class="on">Both</button>
+    </div>
+    <div class="paths">
+      <a href="#map" class="path"><b>Explore the bridge map</b><span>Tap an idea to open it, with alike and differ for each bridge</span></a>
+      <a href="#timeline" class="path"><b>Walk the timeline</b><span>3,500 years, 19 traditions, about 70 thinkers</span></a>
+      <a href="#ideas" class="path"><b>Read the big ideas</b><span>The Vedas, the Gita and the schools, as cards</span></a>
+      <a href="#religions" class="path"><b>World religions</b><span>Common ground and real differences</span></a>
     </div>
   </div>
 </header>
 
-<nav class="topnav">
-  <div class="wrap">
-    <a href="#map">Map</a>
-    <a href="#timeline">Timeline</a>
-    <a href="#gita">Gita ideas</a>
-    <a href="#schools">Schools</a>
-    <a href="#compare">Compare</a>
-    <a href="#religions">World religions</a>
-    <a href="#quiz">Quiz</a>
-    <a href="#about">About</a>
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap navrow">
+    <div class="navlinks">
+      <a href="#map">Map</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#ideas">Big ideas</a>
+      <a href="#compare">Compare</a>
+      <a href="#religions">Religions</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#about">About</a>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search ideas, thinkers, places…" autocomplete="off" aria-label="Search">
+      <div id="results" class="results" hidden></div>
+    </div>
   </div>
 </nav>
 
 <main>
   <section id="map" class="wrap">
     <h2>The bridge map</h2>
-    <p class="lead adult">Each line connects an Indian idea (left) to a modern or Western one that rhymes with it (right). Tap any idea to light up its bridges and read how they compare.</p>
-    <p class="lead kid">Tap a bubble! The lines show which ideas from India are like ideas from other places and times.</p>
+    <p class="lead">Each line joins an Indian idea (left) to an idea from somewhere else in the world (right) that rhymes with it. Tap any bubble to open the full explanation in a pop-up, where every bridge says how the ideas are alike and how they differ.</p>
     <div class="map-legend">
-      <span><i class="dot gita"></i>Gita idea</span>
-      <span><i class="dot school"></i>Indian school</span>
-      <span><i class="dot modern"></i>Modern / Western idea</span>
+      <span><i class="dot veda"></i>Vedas &amp; Upanishads</span>
+      <span><i class="dot gita"></i>Bhagavad Gita</span>
+      <span><i class="dot school"></i>Indian schools</span>
+      <span><i class="dot modern"></i>Echoes around the world</span>
     </div>
-    <div class="map-layout">
-      <div class="map-scroll"><svg id="bridgeMap" role="img" aria-label="Map of links between Indian and modern philosophies"></svg></div>
-      <aside id="mapDetail" class="map-detail" aria-live="polite">
-        <p class="muted">Select an idea on the map to see its bridges.</p>
-      </aside>
-    </div>
+    <div class="map-scroll"><svg id="bridgeMap" role="img" aria-label="Map of links between Indian ideas and ideas from around the world"></svg></div>
   </section>
 
   <section id="timeline" class="wrap">
     <h2>Timeline of Indian philosophies</h2>
-    <p class="lead adult">Some 3,500 years of thought, with each tradition shown as a thread. Tap a thread or a thinker to see an everyday insight for today and who follows that path now. Scroll sideways, and use + and − to zoom. Ancient dates are scholars' estimates.</p>
-    <p class="lead kid">Each coloured line is a family of ideas, and each dot is a famous thinker. Tap one to find out how their idea can help you today!</p>
+    <p class="lead">Each coloured thread is a tradition, and each dot is a thinker or a turning point. Tap any of them to see an everyday insight and who follows that path today. Scroll sideways, and use − and + to zoom. Ancient dates are scholars' estimates.</p>
     <div class="tl-tools">
       <button id="tlOut" aria-label="Zoom out">−</button>
       <button id="tlIn" aria-label="Zoom in">+</button>
       <span class="muted">Scroll sideways · tap a thread or a dot</span>
     </div>
     <div class="tl-scroll" id="tlScroll"><svg id="tlSvg" role="img" aria-label="Timeline of Indian philosophical traditions"></svg></div>
-    <div id="tlDetail" class="tl-detail" aria-live="polite"></div>
   </section>
 
-  <section id="gita" class="wrap">
-    <h2>Big ideas of the Bhagavad Gita</h2>
-    <p class="lead adult">The Gita is a 700-verse conversation on a battlefield. Arjuna, a warrior, freezes in despair; Krishna, his charioteer, answers with a philosophy of action, self-knowledge and devotion. Verse numbers are given so you can look them up.</p>
-    <p class="lead kid">The Gita is a story where a brave archer named Arjuna feels too sad and scared to do his job. His friend and guide, Krishna, helps him understand life. Here are some of Krishna's big ideas.</p>
-    <div id="gitaCards" class="cards"></div>
-  </section>
-
-  <section id="schools" class="wrap">
-    <h2>The schools (darshanas)</h2>
-    <p class="lead adult">"Darshana" means "a way of seeing". Six classical schools accept the authority of the Vedas (astika); others, like Buddhism, Jainism and Charvaka, do not (nastika). They argued with each other for centuries, which is part of what makes them so rich.</p>
-    <p class="lead kid">"Darshana" means "a way of seeing." Long ago in India, different teams of thinkers each had their own way of seeing the world, and they loved to debate!</p>
-    <div id="schoolCards" class="cards"></div>
+  <section id="ideas" class="wrap">
+    <h2>The big ideas</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="veda" class="on">Vedas &amp; Upanishads</button>
+      <button role="tab" data-tab="gita">Bhagavad Gita</button>
+      <button role="tab" data-tab="school">Schools (darshanas)</button>
+    </div>
+    <p class="lead tabnote" data-for="veda">The oldest layer, the Vedas (c. 1500–500 BCE), and the Upanishads that grew out of them. Many ideas that the Gita and the later schools take for granted start here.</p>
+    <p class="lead tabnote" data-for="gita" hidden>The Gita is a 700-verse conversation on a battlefield. Arjuna freezes in despair, and Krishna answers with a philosophy of action, self-knowledge and devotion. Verse numbers are given so you can look them up.</p>
+    <p class="lead tabnote" data-for="school" hidden>"Darshana" means "a way of seeing". Six classical schools accept the Vedas (astika); Buddhism, Jainism and Charvaka do not (nastika). They argued with each other for centuries.</p>
+    <div id="ideaCards" class="cards"></div>
   </section>
 
   <section id="compare" class="wrap">
     <h2>Side by side</h2>
-    <p class="lead">Five big questions, five traditions. These are short summaries; each tradition has many voices inside it.</p>
+    <p class="lead">Five big questions and five traditions. These are short summaries; each tradition holds many voices.</p>
     <div class="table-scroll"><table id="compareTable"></table></div>
   </section>
 
   <section id="religions" class="wrap">
     <h2>Where world religions meet and part ways</h2>
-    <p class="lead adult">Every great tradition answers the same human questions in its own way. Below is what each shares with Indian philosophy, and where it takes a different road. The aim is understanding, not ranking: "different" never means "lesser".</p>
-    <p class="lead kid">People all over the world have asked "Who am I?" and "What happens when we die?" Different religions give different answers. Learning about them helps us be good friends to everyone.</p>
+    <p class="lead">Every great tradition answers the same human questions in its own way. Tap a card to read what it shares with Indian philosophy and where it takes a different road. The aim is understanding, not ranking.</p>
     <div class="roads">
-      <div class="road"><b>Time</b><span>India: great repeating cycles 🔄</span><span>Abrahamic faiths and Zoroastrianism: a line with a beginning and an end ➡️</span></div>
+      <div class="road"><b>Time</b><span>India: great repeating cycles</span><span>Abrahamic faiths and Zoroastrianism: a line with a beginning and an end</span></div>
       <div class="road"><b>Self</b><span>Vedanta: an eternal Atman</span><span>Buddhism: no fixed self</span><span>Abrahamic faiths: a created soul</span></div>
       <div class="road"><b>After death</b><span>India: rebirth until freedom</span><span>Abrahamic faiths: one life, then judgement</span></div>
     </div>
@@ -102,21 +103,41 @@
 
   <section id="quiz" class="wrap">
     <h2>Quick quiz</h2>
-    <p class="lead">Good for kids, fun for adults. Pick an answer to see if you're right.</p>
+    <p class="lead">Good for kids, fun for adults.</p>
     <div id="quizBox" class="quiz"></div>
   </section>
 
   <section id="about" class="wrap about">
     <h2>About this guide</h2>
-    <p><b>Analogies are bridges, not equals signs.</b> When we say two ideas "rhyme", we don't mean they're the same. Each lives in its own world of texts, practices and arguments. Use the links as a starting point, then read the sources.</p>
-    <p><b>Dates</b> for ancient texts are often debated by scholars; the ones here are common estimates.</p>
-    <p><b>Fairness:</b> each religion is described the way its own followers would recognise, in simple terms. Every tradition, including Hinduism, contains many schools that disagree with each other.</p>
-    <p><b>Good next reads:</b> the Bhagavad Gita (translations by Eknath Easwaran or Swami Sarvapriyananda's talks for beginners); <i>Indian Philosophy</i> by S. Radhakrishnan; <i>The Enchiridion</i> by Epictetus; <i>The Upanishads</i> translated by Eknath Easwaran.</p>
-    <p class="muted">Inspired by the idea of a philosophy map. Content written fresh for this site. Made with Claude. Corrections are welcome: open an issue on the GitHub repo.</p>
+    <p><b>Analogies are bridges, not equals signs.</b> Two ideas that "rhyme" aren't the same, which is why every bridge here says how they differ as well as how they're alike.</p>
+    <p><b>Dates</b> for ancient texts are scholars' estimates and are often debated.</p>
+    <p><b>Fairness:</b> each religion is described in a way its own followers would recognise. Every tradition, Hinduism included, has many schools that disagree.</p>
+    <p><b>Sharing:</b> every pop-up has its own link, plus Copy and Share buttons, so you can send one idea to a friend or a class.</p>
+    <p><b>Good next reads:</b> the Bhagavad Gita and the Upanishads translated by Eknath Easwaran; <i>Indian Philosophy</i> by S. Radhakrishnan; <i>The Enchiridion</i> by Epictetus; the <i>Dao De Jing</i>.</p>
+    <p class="muted">Content written fresh for this site, made with Claude. Corrections are welcome as issues on the <a href="https://github.com/renjithadhvaith/wisdom-crossroads">GitHub repo</a>.</p>
   </section>
 </main>
 
 <footer><div class="wrap">Bridges of Thought · a free, static site · no tracking</div></footer>
+
+<button id="toTop" class="totop" aria-label="Back to top" hidden>↑</button>
+
+<div id="modal" class="modal" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="mbar">
+      <button id="mPrev" aria-label="Previous">‹</button>
+      <span id="mPos" class="muted"></span>
+      <button id="mNext" aria-label="Next">›</button>
+      <span class="grow"></span>
+      <button id="mCopy">Copy</button>
+      <button id="mShare">Share</button>
+      <button id="mClose" aria-label="Close" data-close>✕</button>
+    </div>
+    <div id="mBody" class="mbody"></div>
+    <div id="toast" class="toast" hidden></div>
+  </div>
+</div>
 
 <script src="data.js"></script>
 <script src="timeline.js"></script>
