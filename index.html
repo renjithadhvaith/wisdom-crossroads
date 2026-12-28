@@ -62,13 +62,24 @@
 
   <section id="timeline" class="wrap">
     <h2>Timeline of Indian philosophies</h2>
-    <p class="lead">Each coloured thread is a tradition, and each dot is a thinker or a turning point. Tap any of them to see an everyday insight and who follows that path today. Scroll sideways, and use − and + to zoom. Ancient dates are scholars' estimates.</p>
+    <p class="lead">Each coloured thread is a tradition, and each dot is a thinker or a turning point. Tap a thread to read the tradition in simple words: why it arose, a story from its history, and who follows it today. Tap a dot for that person's story. The dates stay pinned at the top while you scroll. Ancient dates are scholars' estimates.</p>
+    <div class="explain">
+      <details class="big-btn">
+        <summary>Why did new schools keep arising in India? <span>Read the story in 7 short chapters</span></summary>
+        <div id="storyBox" class="story"></div>
+      </details>
+      <details class="big-btn">
+        <summary>How are the schools different? <span>All of them compared on 6 big questions</span></summary>
+        <p class="muted">Scroll sideways on a phone. The first column stays in place.</p>
+        <div class="glance-scroll"><table id="glance"></table></div>
+      </details>
+    </div>
     <div class="tl-tools">
       <button id="tlOut" aria-label="Zoom out">−</button>
       <button id="tlIn" aria-label="Zoom in">+</button>
       <span class="muted">Scroll sideways · tap a thread or a dot</span>
     </div>
-    <div class="tl-scroll" id="tlScroll"><svg id="tlSvg" role="img" aria-label="Timeline of Indian philosophical traditions"></svg></div>
+    <div class="tl-scroll" id="tlScroll"><div class="tl-head"><svg id="tlHead" aria-hidden="true"></svg></div><svg id="tlSvg" role="img" aria-label="Timeline of Indian philosophical traditions"></svg></div>
   </section>
 
   <section id="ideas" class="wrap">
@@ -126,9 +137,6 @@
   <div class="scrim" data-close></div>
   <div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <div class="mbar">
-      <button id="mPrev" aria-label="Previous">‹</button>
-      <span id="mPos" class="muted"></span>
-      <button id="mNext" aria-label="Next">›</button>
       <span class="grow"></span>
       <button id="mCopy">Copy</button>
       <button id="mShare">Share</button>

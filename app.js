@@ -76,23 +76,39 @@
       <dl class="diverge">${r.diverge.map(d => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl>
       <p class="meta">${esc(r.note)}</p>`;
   }
-  function renderLane(L, person) {
-    const span = `${fmtYear(L.from)} – ${L.ongoing ? "today" : "faded by " + fmtYear(L.to)}`;
-    const head = person
-      ? `<div class="kind" style="color:${L.color}">${esc(L.name)} · ${esc(fmtYear(person.y))}</div><h2 id="mTitle">${esc(person.n)}</h2><p class="big">${esc(person.t)}</p><hr><h3 style="color:${L.color}">${esc(L.name)}</h3>`
-      : `<div class="kind" style="color:${L.color}">${KIND.lane}</div><h2 id="mTitle" style="color:${L.color}">${esc(L.name)}</h2>`;
-    return `${head}
-      <div class="meta">${esc(span)}</div>
+  const laneSpan = L => `${fmtYear(L.from)} – ${L.ongoing ? "today" : "faded by " + fmtYear(L.to)}`;
+  function renderLane(L) {
+    return `
+      <div class="kind" style="color:${L.color}">${KIND.lane} · ${esc(laneSpan(L))}</div>
+      <h2 id="mTitle" style="color:${L.color}">${esc(L.name)}</h2>
+      <h3>In simple words</h3><p class="big">${esc(L.simple)}</p>
       <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
-      <div class="shared"><b>Who follows it today:</b> ${esc(L.today)}</div>
-      <details class="sec" ${person ? "" : "open"}><summary>Key figures and moments (${L.people.length})</summary>
-        <ul class="who">${L.people.map((p, i) => `<li><button class="link" data-open="p-${L.id}-${i}"><span class="yr">${esc(fmtYear(p.y))}</span> <b>${esc(p.n)}</b></button>: ${esc(p.t)}</li>`).join("")}</ul></details>`;
+      <details class="sec" open><summary>Why it arose</summary><p>${esc(L.rise)}</p></details>
+      <details class="sec" open><summary>A story from its history</summary><p class="story-p">${esc(L.story)}</p></details>
+      <details class="sec" open><summary>Who follows it today</summary><p>${esc(L.today)}</p></details>
+      <details class="sec" open><summary>Key figures and moments</summary>
+        <ul class="who">${L.people.map(p => `<li><div><span class="yr">${esc(fmtYear(p.y))}</span> <b>${esc(p.n)}</b></div><p>${esc(p.t)} ${esc(p.m || "")}</p></li>`).join("")}</ul></details>`;
+  }
+  function renderPerson(p) {
+    const L = p.lane;
+    return `
+      <div class="kind" style="color:${L.color}">${esc(L.name)} · ${esc(fmtYear(p.y))}</div>
+      <h2 id="mTitle">${esc(p.n)}</h2>
+      <p class="big">${esc(p.t)}</p>
+      ${p.m ? `<p>${esc(p.m)}</p>` : ""}
+      <details class="sec"><summary>About ${esc(L.name)}, in simple words</summary>
+        <p>${esc(L.simple)}</p>
+        <h4>Why it arose</h4><p>${esc(L.rise)}</p>
+        <h4>A story from its history</h4><p class="story-p">${esc(L.story)}</p>
+        <div class="analogy"><b>Everyday insight:</b> ${esc(L.everyday)}</div>
+        <div class="shared"><b>Who follows it today:</b> ${esc(L.today)}</div>
+      </details>`;
   }
   function render(e) {
     if (e.kind === "modern") return renderModern(e.item.id);
     if (e.kind === "religion") return renderReligion(e.item);
     if (e.kind === "lane") return renderLane(e.item);
-    if (e.kind === "person") return renderLane(e.item.lane, e.item);
+    if (e.kind === "person") return renderPerson(e.item);
     return renderIdea(e.item);
   }
 
@@ -113,8 +129,10 @@
       out.push(`${x.name} (${x.origin})`, "", "Common ground: " + x.shared, "", ...x.diverge.map(d => `${d[0]}: ${d[1]}`), "", x.note, "");
     } else {
       const L = e.kind === "person" ? x.lane : x;
-      if (e.kind === "person") out.push(`${x.n} (${fmtYear(x.y)}): ${x.t}`, "");
-      out.push(L.name, "Everyday insight: " + L.everyday, "Who follows it today: " + L.today, "");
+      if (e.kind === "person") out.push(`${x.n} (${fmtYear(x.y)})`, x.t, x.m || "", "");
+      out.push(`${L.name} (${laneSpan(L)})`, "In simple words: " + L.simple, "Why it arose: " + L.rise, "A story: " + L.story, "Everyday insight: " + L.everyday, "Who follows it today: " + L.today, "");
+      if (e.kind === "lane") L.people.forEach(p => out.push(`• ${p.n} (${fmtYear(p.y)}): ${p.t} ${p.m || ""}`));
+      if (e.kind === "lane") out.push("");
     }
     out.push("From Bridges of Thought: " + linkFor(e.hid));
     return out.join("\n");
@@ -128,9 +146,6 @@
     if (modal.hidden) lastFocus = document.activeElement;
     cur = e;
     body.innerHTML = render(e);
-    const i = e.list.indexOf(hid);
-    $("#mPos").textContent = `${i + 1} of ${e.list.length}`;
-    $("#mPrev").disabled = i <= 0; $("#mNext").disabled = i >= e.list.length - 1;
     if (modal.hidden) { modal.hidden = false; document.documentElement.classList.add("noscroll"); }
     body.scrollTop = 0;
     sheet.focus();
@@ -143,15 +158,10 @@
     highlight(null);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-  const step = d => { if (!cur) return; const i = cur.list.indexOf(cur.hid) + d; if (i >= 0 && i < cur.list.length) open(cur.list[i]); };
-  $("#mPrev").onclick = () => step(-1);
-  $("#mNext").onclick = () => step(1);
   $$("[data-close]", modal).forEach(b => b.addEventListener("click", close));
   document.addEventListener("keydown", ev => {
     if (modal.hidden) return;
     if (ev.key === "Escape") close();
-    if (ev.key === "ArrowLeft") step(-1);
-    if (ev.key === "ArrowRight") step(1);
   });
   body.addEventListener("click", ev => {
     const ex = ev.target.closest(".expand");
@@ -216,6 +226,13 @@
     svgEl("rect", { width: boxW, height: boxH, rx: 13, fill: c + "22", stroke: c }, g);
     const t = svgEl("text", { x: 12, y: 17 }, g, label);
     if (sub) svgEl("tspan", { class: "sub", dx: 6 }, t, sub);
+    // keep the label inside its bubble: drop the region first, then shrink the text
+    const room = boxW - 22;
+    try {
+      if (sub && t.getComputedTextLength() > room) t.lastChild.remove();
+      let fs = 13;
+      while (t.getComputedTextLength() > room && fs > 9) { fs -= 0.5; t.style.fontSize = fs + "px"; }
+    } catch (err) {}
     g.addEventListener("click", () => open(hid));
     g.addEventListener("mouseenter", () => hover(hid)); g.addEventListener("mouseleave", () => hover(null));
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(hid); } });
@@ -267,25 +284,27 @@
       <div class="more">See where it differs →</div>
     </article>`).join("");
 
-  // ---------- Timeline ----------
+  // ---------- Timeline (date row pinned at the top, like a frozen row) ----------
   (function () {
-    const svg = $("#tlSvg");
-    const MIN = -1600, MAX = 2060, laneH = 68, top = 50, pad = 20;
+    const svg = $("#tlSvg"), head = $("#tlHead");
+    const MIN = -1600, MAX = 2200, laneH = 68, top = 12, pad = 20, headH = 44;
     const zoomSteps = [0.3, 0.42, 0.55, 0.75, 1, 1.4, 2];
     let scale = 0.42;
     function draw() {
       const x = y => pad + (y - MIN) * scale;
       const W = x(MAX) + pad, H = top + TIMELINE.length * laneH + 10;
-      svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      svg.innerHTML = "";
+      for (const [s, h] of [[svg, H], [head, headH]]) { s.setAttribute("width", W); s.setAttribute("height", h); s.setAttribute("viewBox", `0 0 ${W} ${h}`); s.innerHTML = ""; }
       TIMELINE_ERAS.forEach((e, i) => {
-        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill: i % 2 ? "rgba(127,127,127,.06)" : "transparent" }, svg);
-        svgEl("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, svg, e.name);
+        const fill = i % 2 ? "rgba(127,127,127,.07)" : "transparent";
+        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: H, fill }, svg);
+        svgEl("rect", { x: x(e.from), y: 0, width: x(e.to) - x(e.from), height: headH, fill }, head);
+        svgEl("text", { x: x(e.from) + 6, y: 16, class: "era-label" }, head, e.name);
       });
       const stepY = scale < 0.5 ? 500 : scale < 1 ? 250 : 100;
       for (let y = Math.ceil(MIN / stepY) * stepY; y <= 2000; y += stepY) {
-        svgEl("line", { x1: x(y), x2: x(y), y1: 24, y2: H, class: "grid" }, svg);
-        svgEl("text", { x: x(y) + 3, y: 38, class: "axis" }, svg, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
+        svgEl("line", { x1: x(y), x2: x(y), y1: 0, y2: H, class: "grid" }, svg);
+        svgEl("line", { x1: x(y), x2: x(y), y1: 24, y2: headH, class: "grid" }, head);
+        svgEl("text", { x: x(y) + 4, y: 38, class: "axis" }, head, y === 0 ? "1 CE" : y < 0 ? `${-y} BCE` : `${y}`);
       }
       TIMELINE.forEach((L, i) => {
         const y0 = top + i * laneH, cy = y0 + 36;
@@ -315,14 +334,20 @@
     draw();
   })();
 
+  // ---------- The story of the schools, and the comparison ----------
+  $("#storyBox").innerHTML = STORY.map(c => `<h4>${esc(c.h)}</h4><p>${esc(c.p)}</p>`).join("");
+  $("#glance").innerHTML =
+    `<thead><tr>${GLANCE.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${GLANCE.rows.map(r => `<tr><th>${esc(r[0])}</th>${r.slice(1).map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+
   // ---------- Search ----------
   const INDEX = Object.values(REG).map(e => {
     const x = e.item;
     let title, sub, text;
     if (e.kind === "modern") { const m = MODERN[x.id]; title = m.name; sub = `${m.region} · ${m.who}`; text = [m.name, m.who, m.region].join(" "); }
     else if (e.kind === "religion") { title = x.name; sub = "World religion"; text = [x.name, x.shared, x.note].join(" "); }
-    else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.everyday, x.today].join(" "); }
-    else if (e.kind === "person") { title = x.n; sub = `${x.lane.name} · ${fmtYear(x.y)}`; text = [x.n, x.t].join(" "); }
+    else if (e.kind === "lane") { title = x.name; sub = "Timeline tradition"; text = [x.name, x.simple, x.rise, x.story, x.everyday, x.today].join(" "); }
+    else if (e.kind === "person") { title = x.n; sub = `${x.lane.name} · ${fmtYear(x.y)}`; text = [x.n, x.t, x.m || ""].join(" "); }
     else { title = x.name; sub = `${KIND[e.kind]} · ${x.sk}`; text = [x.name, x.sk, x.src, x.adult, x.kid, ...x.deep].join(" "); }
     return { hid: e.hid, title, sub, t: title.toLowerCase(), text: text.toLowerCase() };
   });
