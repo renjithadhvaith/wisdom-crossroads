@@ -418,10 +418,16 @@
 
   // ---------- Navigation helpers ----------
   const links = $$(".navlinks a");
-  const io = new IntersectionObserver(entries => entries.forEach(en => {
-    if (en.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
-  }), { rootMargin: "-40% 0px -55% 0px" });
-  $$("main section[id]").forEach(s => io.observe(s));
+  const secs = $$("main section[id]");
+  const markActive = () => {
+    const y = ($(".topnav").offsetHeight || 60) + 40;
+    let cur = null; secs.forEach(s => { if (s.getBoundingClientRect().top <= y) cur = s.id; });
+    links.forEach(a => {
+      const on = a.getAttribute("href") === "#" + cur; a.classList.toggle("on", on);
+      if (on && a.parentElement.scrollWidth > a.parentElement.clientWidth) { const p = a.parentElement, l = a.offsetLeft - p.offsetLeft; if (l < p.scrollLeft || l + a.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollTo({ left: l - 20, behavior: "smooth" }); }
+    });
+  };
+  window.addEventListener("scroll", markActive, { passive: true }); markActive();
   const toTop = $("#toTop");
   window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 900; }, { passive: true });
   toTop.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
